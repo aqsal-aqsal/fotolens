@@ -33,7 +33,7 @@ class ImageScanController extends Controller
             : collect();
 
         $isApiConfigured = trim((string) config('services.gemini.api_key', '')) !== '';
-        $activeModel = (string) config('services.gemini.model', 'gemini-4-neon');
+        $activeModel = (string) config('services.gemini.model', 'gemini-3.1-flash-lite');
 
         return view('scans.create', [
             'recentScans' => $recentScans,
@@ -108,7 +108,7 @@ class ImageScanController extends Controller
             ]);
 
             if ($request->expectsJson()) {
-                $httpStatus = in_array($exception->getCode(), [401, 404, 429, 500, 502, 504], true)
+                $httpStatus = in_array($exception->getCode(), [401, 404, 429, 500, 502, 503, 504], true)
                     ? $exception->getCode()
                     : 502;
 

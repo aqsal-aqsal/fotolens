@@ -106,4 +106,111 @@ class GeminiForensicServiceTest extends TestCase
             @unlink($tempFile);
         }
     }
+
+    public function test_retries_same_model_on_transient_503_and_recovers(): void
+    {
+        config([
+            'services.gemini.api_key' => 'valid-key',
+            'services.gemini.model' => 'gemini-flash-lite-latest',
+            'services.gemini.fallback_models' => '',
+            'services.gemini.max_attempts_per_model' => 2,
+            'services.gemini.retry_delay_ms' => 0,
+        ]);
+
+        $validPayload = [
+            'ai_probability_score' => 12,
+            'edit_probability_score' => 8,
+            'verdict' => 'LIKELY_AUTHENTIC',
+            'rubric_breakdown' => [
+                'lighting_and_shadows' => 'Pencahayaan alami konsisten.',
+                'texture_and_noise' => 'Noise sensor merata.',
+                'anatomy_and_geometry' => 'Proporsi geometris akurat.',
+                'edge_blending' => 'Transisi tepi optis wajar.',
+            ],
+            'detected_anomalies' => [],
+            'confidence_note' => 'Keyakinan tinggi dari konsistensi optik.',
+        ];
+
+        Http::fake([
+            '*/models/gemini-flash-lite-latest:generateContent' => Http::sequence()
+                ->push([
+                    'error' => [
+                        'code' => 503,
+                        'message' => 'This model is currently experiencing high demand.',
+                        'status' => 'UNAVAILABLE',
+                    ],
+                ], 503)
+                ->push([
+                    'candidates' => [
+                        [
+                            'content' => [
+                                'parts' => [
+                                    ['text' => json_encode($validPayload, JSON_THROW_ON_ERROR)],
+                                ],
+                            ],
+                        ],
+                    ],
+                ], 200),
+        ]);
+
+        $service = new GeminiForensicService;
+        $result = $service->analyze(base64_encode('img'), 'image/jpeg', '- Status EXIF: Tersedia');
+
+        $this->assertSame('LIKELY_AUTHENTIC', $result['verdict']);
+        $this->assertSame('gemini-flash-lite-latest', $result['model_used']);
+        Http::assertSentCount(2);
+    }
+
+    public function test_falls_back_to_secondary_model_when_primary_model_remains_unavailable(): void
+    {
+        config([
+            'services.gemini.api_key' => 'valid-key',
+            'services.gemini.model' => 'gemini-flash-lite-latest',
+            'services.gemini.fallback_models' => 'gemini-3.1-flash-lite,gemini-3.5-flash-lite',
+            'services.gemini.max_attempts_per_model' => 2,
+            'services.gemini.retry_delay_ms' => 0,
+        ]);
+
+        $validPayload = [
+            'ai_probability_score' => 84,
+            'edit_probability_score' => 15,
+            'verdict' => 'LIKELY_AI_GENERATED',
+            'rubric_breakdown' => [
+                'lighting_and_shadows' => 'Arah bayangan tidak sinkron.',
+                'texture_and_noise' => 'Tekstur halus khas model difusi.',
+                'anatomy_and_geometry' => 'Distorsi halus pada jari.',
+                'edge_blending' => 'Batas rambut menyatu tidak wajar.',
+            ],
+            'detected_anomalies' => ['Artefak tekstur sintetis.'],
+            'confidence_note' => 'Terverifikasi melalui model cadangan.',
+        ];
+
+        Http::fake([
+            '*/models/gemini-flash-lite-latest:generateContent' => Http::response([
+                'error' => [
+                    'code' => 503,
+                    'message' => 'This model is currently experiencing high demand.',
+                    'status' => 'UNAVAILABLE',
+                ],
+            ], 503),
+            '*/models/gemini-3.1-flash-lite:generateContent' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => json_encode($validPayload, JSON_THROW_ON_ERROR)],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $service = new GeminiForensicService;
+        $result = $service->analyze(base64_encode('img'), 'image/jpeg', '- Status EXIF: Kosong');
+
+        $this->assertSame('LIKELY_AI_GENERATED', $result['verdict']);
+        $this->assertSame('gemini-3.1-flash-lite', $result['model_used']);
+        Http::assertSentCount(3);
+    }
 }

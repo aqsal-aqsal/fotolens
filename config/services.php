@@ -37,9 +37,12 @@ return [
 
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-4-neon'),
+        'model' => env('GEMINI_MODEL', 'gemini-3.1-flash-lite'),
+        'fallback_models' => env('GEMINI_FALLBACK_MODELS', 'gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-flash-lite-latest'),
         'base_url' => env('GEMINI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         'timeout' => (int) env('GEMINI_TIMEOUT', 45),
+        'max_attempts_per_model' => (int) env('GEMINI_MAX_ATTEMPTS_PER_MODEL', 2),
+        'retry_delay_ms' => (int) env('GEMINI_RETRY_DELAY_MS', 650),
     ],
 
 ];

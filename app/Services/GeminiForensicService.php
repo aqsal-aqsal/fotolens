@@ -7,6 +7,7 @@ use App\Exceptions\GeminiForensicException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class GeminiForensicService
 {
@@ -50,15 +51,15 @@ PROMPT;
     public function analyze(string $base64Image, string $mimeType, string $exifPromptSummary): array
     {
         $apiKey = trim((string) config('services.gemini.api_key', ''));
-        $model = trim((string) config('services.gemini.model', 'gemini-4-neon')) ?: 'gemini-4-neon';
+        $primaryModel = trim((string) config('services.gemini.model', 'gemini-3.1-flash-lite')) ?: 'gemini-3.1-flash-lite';
         $baseUrl = rtrim((string) config('services.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
         $timeout = max(5, (int) config('services.gemini.timeout', 45));
+        $maxAttemptsPerModel = max(1, (int) config('services.gemini.max_attempts_per_model', 2));
+        $retryDelayMs = max(0, (int) config('services.gemini.retry_delay_ms', 650));
 
         if ($apiKey === '') {
             throw GeminiForensicException::missingApiKey();
         }
-
-        $endpoint = sprintf('%s/models/%s:generateContent', $baseUrl, rawurlencode($model));
 
         $payload = [
             'system_instruction' => [
@@ -89,27 +90,146 @@ PROMPT;
             ],
         ];
 
-        try {
-            $response = Http::timeout($timeout)
-                ->connectTimeout(min(15, $timeout))
-                ->acceptJson()
-                ->withHeaders([
-                    'x-goog-api-key' => $apiKey,
-                ])
-                ->post($endpoint, $payload);
-        } catch (ConnectionException $exception) {
-            throw GeminiForensicException::timeout($exception);
+        $candidateModels = $this->resolveCandidateModels($primaryModel);
+        $lastResponse = null;
+        $lastConnectionException = null;
+        $lastModel = $primaryModel;
+
+        foreach ($candidateModels as $candidateModel) {
+            $endpoint = sprintf('%s/models/%s:generateContent', $baseUrl, rawurlencode($candidateModel));
+
+            for ($attempt = 1; $attempt <= $maxAttemptsPerModel; $attempt++) {
+                try {
+                    $response = Http::timeout($timeout)
+                        ->connectTimeout(min(15, $timeout))
+                        ->acceptJson()
+                        ->withHeaders([
+                            'x-goog-api-key' => $apiKey,
+                        ])
+                        ->post($endpoint, $payload);
+                } catch (ConnectionException $exception) {
+                    $lastConnectionException = $exception;
+                    $lastResponse = null;
+                    $lastModel = $candidateModel;
+
+                    if ($attempt < $maxAttemptsPerModel) {
+                        $this->sleepBeforeRetry($retryDelayMs, $attempt);
+
+                        continue;
+                    }
+
+                    Log::warning('Gemini model connection timed out, advancing to fallback if available', [
+                        'model' => $candidateModel,
+                        'attempts' => $attempt,
+                    ]);
+
+                    break;
+                }
+
+                if ($response->successful()) {
+                    if ($candidateModel !== $primaryModel || $attempt > 1) {
+                        Log::info('Gemini forensic analysis recovered via retry or fallback model', [
+                            'primary_model' => $primaryModel,
+                            'resolved_model' => $candidateModel,
+                            'attempt' => $attempt,
+                        ]);
+                    }
+
+                    $rawText = $this->extractCandidateText($response->json());
+                    $parsed = $this->decodeAndValidateJson($rawText);
+                    $parsed['model_used'] = $candidateModel;
+
+                    return $parsed;
+                }
+
+                $lastResponse = $response;
+                $lastConnectionException = null;
+                $lastModel = $candidateModel;
+
+                if ($this->isNonRecoverableError($response)) {
+                    $this->throwForFailedResponse($response, $candidateModel);
+                }
+
+                if ($this->isTransientServerError($response) && $attempt < $maxAttemptsPerModel) {
+                    $this->sleepBeforeRetry($retryDelayMs, $attempt);
+
+                    continue;
+                }
+
+                Log::warning('Gemini model returned recoverable error, trying next fallback model if available', [
+                    'model' => $candidateModel,
+                    'status' => $response->status(),
+                    'attempt' => $attempt,
+                ]);
+
+                break;
+            }
         }
 
-        if ($response->failed()) {
-            $this->throwForFailedResponse($response, $model);
+        if ($lastResponse !== null) {
+            $this->throwForFailedResponse($lastResponse, $lastModel);
         }
 
-        $rawText = $this->extractCandidateText($response->json());
-        $parsed = $this->decodeAndValidateJson($rawText);
-        $parsed['model_used'] = $model;
+        throw GeminiForensicException::timeout($lastConnectionException);
+    }
 
-        return $parsed;
+    /**
+     * Build ordered, deduplicated list of primary and fallback Gemini models.
+     *
+     * @return list<string>
+     */
+    private function resolveCandidateModels(string $primaryModel): array
+    {
+        $configuredFallbacks = config('services.gemini.fallback_models', '');
+
+        if (is_string($configuredFallbacks)) {
+            $fallbackList = explode(',', $configuredFallbacks);
+        } elseif (is_array($configuredFallbacks)) {
+            $fallbackList = $configuredFallbacks;
+        } else {
+            $fallbackList = [];
+        }
+
+        $models = [$primaryModel];
+
+        foreach ($fallbackList as $candidate) {
+            if (is_string($candidate)) {
+                $trimmed = trim($candidate);
+                if ($trimmed !== '' && ! in_array($trimmed, $models, true)) {
+                    $models[] = $trimmed;
+                }
+            }
+        }
+
+        return $models;
+    }
+
+    private function isNonRecoverableError(Response $response): bool
+    {
+        $status = $response->status();
+        $errorStatus = (string) data_get($response->json(), 'error.status', '');
+
+        return in_array($status, [400, 401, 403], true)
+            || in_array($errorStatus, ['INVALID_ARGUMENT', 'UNAUTHENTICATED', 'PERMISSION_DENIED'], true);
+    }
+
+    private function isTransientServerError(Response $response): bool
+    {
+        $status = $response->status();
+        $errorStatus = (string) data_get($response->json(), 'error.status', '');
+
+        return in_array($status, [408, 500, 502, 503, 504], true)
+            || in_array($errorStatus, ['UNAVAILABLE', 'INTERNAL', 'DEADLINE_EXCEEDED'], true);
+    }
+
+    private function sleepBeforeRetry(int $baseDelayMs, int $attempt): void
+    {
+        if ($baseDelayMs <= 0) {
+            return;
+        }
+
+        $delayMs = $baseDelayMs * $attempt;
+        usleep($delayMs * 1000);
     }
 
     private function buildUserPrompt(string $exifPromptSummary): string

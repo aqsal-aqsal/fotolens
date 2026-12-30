@@ -75,6 +75,14 @@ class GeminiForensicException extends RuntimeException
 
     public static function upstreamError(int $status, ?string $detail = null): self
     {
+        if ($status === 503) {
+            return new self(
+                'Server model Gemini sedang mengalami lonjakan trafik tinggi (HTTP 503) pada seluruh model cadangan. Silakan coba kembali dalam beberapa saat.',
+                'service_unavailable',
+                503,
+            );
+        }
+
         $cleanDetail = $detail ? ' Detail: '.$detail : '';
 
         return new self(
