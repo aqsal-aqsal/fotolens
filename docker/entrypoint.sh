@@ -13,6 +13,8 @@ if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
         touch "$DB_FILE"
     fi
     chown -R www-data:www-data "$(dirname "$DB_FILE")"
+    chmod 750 "$(dirname "$DB_FILE")"
+    chmod 640 "$DB_FILE"
 fi
 
 if [ -z "$APP_KEY" ]; then
@@ -27,5 +29,9 @@ php artisan route:cache
 php artisan view:cache
 
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ] && [ -f "${DB_DATABASE:-/var/www/html/database/database.sqlite}" ]; then
+    chown www-data:www-data "${DB_DATABASE:-/var/www/html/database/database.sqlite}"
+    chmod 600 "${DB_DATABASE:-/var/www/html/database/database.sqlite}"
+fi
 
 exec apache2-foreground

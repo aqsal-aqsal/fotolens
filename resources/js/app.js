@@ -17,16 +17,16 @@ function formatBytes(bytes) {
 function initThemeSwitch() {
     const toggleBtn = document.getElementById('theme-toggle-button');
     const toggleLabel = document.getElementById('theme-toggle-label');
-    const toggleIcon = document.getElementById('theme-toggle-icon');
+    const moonIcon = document.getElementById('theme-icon-moon');
+    const sunIcon = document.getElementById('theme-icon-sun');
 
     function syncThemeUi() {
         const isDark = document.documentElement.classList.contains('dark');
         if (toggleLabel) {
             toggleLabel.textContent = isDark ? 'Terang' : 'Gelap';
         }
-        if (toggleIcon) {
-            toggleIcon.className = isDark ? 'ph ph-sun text-sm' : 'ph ph-moon text-sm';
-        }
+        moonIcon?.classList.toggle('hidden', isDark);
+        sunIcon?.classList.toggle('hidden', !isDark);
         if (toggleBtn) {
             toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
         }

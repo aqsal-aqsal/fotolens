@@ -47,7 +47,7 @@
             @if (! $isApiConfigured)
                 <div class="mb-5 rounded-md border border-amber-600/40 bg-amber-500/10 p-4 text-sm text-amber-950 dark:text-amber-100" role="alert">
                     <div class="flex items-start gap-3">
-                        <i class="ph ph-warning text-lg text-amber-700 dark:text-amber-300" aria-hidden="true"></i>
+                        <x-icon name="warning" class="mt-0.5 h-4 w-4 text-amber-700 dark:text-amber-300" />
                         <div>
                             <p class="font-semibold">GEMINI_API_KEY belum dikonfigurasi</p>
                             <p class="mt-1 text-xs leading-relaxed opacity-90">
@@ -61,7 +61,7 @@
             @if (session('analysis_error') || $errors->any())
                 <div class="mb-5 rounded-md border border-rose-600/40 bg-rose-600/10 p-4 text-sm text-rose-950 dark:text-rose-100" role="alert">
                     <div class="flex items-start gap-3">
-                        <i class="ph ph-warning-circle text-lg text-rose-700 dark:text-rose-300" aria-hidden="true"></i>
+                        <x-icon name="warning-circle" class="mt-0.5 h-4 w-4 text-rose-700 dark:text-rose-300" />
                         <div class="space-y-1">
                             <p class="font-semibold">Analisis tidak dapat dilanjutkan</p>
                             @if (session('analysis_error'))
@@ -124,7 +124,7 @@
                     >
                         <div id="dropzone-empty-state" class="flex max-w-md flex-col items-center">
                             <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)] transition duration-200 group-hover:border-[var(--accent)] group-hover:text-[var(--accent)]">
-                                <i class="ph ph-frame-corners text-2xl" aria-hidden="true"></i>
+                                <x-icon name="frame-corners" class="h-6 w-6" />
                             </div>
                             <p class="font-display text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:text-lg">
                                 Letakkan berkas foto di meja periksa, atau <span class="text-[var(--accent)] underline decoration-[var(--accent)]/50 underline-offset-4 group-hover:decoration-[var(--accent)]">telusuri perangkat</span>
@@ -161,7 +161,7 @@
                                     id="clear-photo-button"
                                     class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                                 >
-                                    <i class="ph ph-x text-xs" aria-hidden="true"></i>
+                                    <x-icon name="x" class="h-3.5 w-3.5" />
                                     <span>Ganti Berkas</span>
                                 </button>
                             </div>
@@ -179,7 +179,7 @@
                             disabled
                             class="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-md bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)] disabled:cursor-not-allowed disabled:bg-[var(--bg-subtle)] disabled:text-[var(--text-muted)] sm:w-auto"
                         >
-                            <i id="submit-idle-icon" class="ph ph-magnifying-glass text-base" aria-hidden="true"></i>
+                            <x-icon id="submit-idle-icon" name="magnifying-glass" class="h-4 w-4" />
                             <span id="submit-loading-spinner" class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true"></span>
                             <span id="submit-button-label">Jalankan Inspeksi</span>
                         </button>
@@ -261,7 +261,7 @@
                     class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] transition hover:underline underline-offset-4"
                 >
                     <span>Buka Seluruh Riwayat</span>
-                    <i class="ph ph-arrow-right text-xs" aria-hidden="true"></i>
+                    <x-icon name="arrow-right" class="h-3.5 w-3.5" />
                 </a>
             </div>
 

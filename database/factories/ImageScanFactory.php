@@ -5,6 +5,7 @@ namespace Database\Factories;
 use App\Enums\ScanVerdict;
 use App\Models\ImageScan;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<ImageScan>
@@ -21,6 +22,7 @@ class ImageScanFactory extends Factory
     public function definition(): array
     {
         return [
+            'public_id' => (string) Str::ulid(),
             'original_filename' => 'sampel-kamera-'.fake()->numerify('###').'.jpg',
             'image_path' => 'scans/2026/12/sample-'.fake()->uuid().'.jpg',
             'mime_type' => 'image/jpeg',

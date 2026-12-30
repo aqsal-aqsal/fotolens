@@ -28,7 +28,9 @@ class StoreImageScanRequest extends FormRequest
                 'file',
                 'image',
                 'mimes:jpg,jpeg,png,webp',
+                'mimetypes:image/jpeg,image/png,image/webp',
                 'max:10240',
+                'dimensions:min_width=1,min_height=1,max_width=8192,max_height=8192',
             ],
         ];
     }
@@ -45,7 +47,9 @@ class StoreImageScanRequest extends FormRequest
             'photo.file' => 'Unggahan tidak dikenali sebagai file yang valid.',
             'photo.image' => 'File yang diunggah harus berupa gambar utuh yang dapat dibaca.',
             'photo.mimes' => 'Format foto harus berupa JPG, JPEG, PNG, atau WEBP.',
+            'photo.mimetypes' => 'Header biner file tidak sesuai dengan format gambar JPG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto tidak boleh melebihi 10 MB.',
+            'photo.dimensions' => 'Resolusi gambar melebihi batas keamanan maksimum (8192 x 8192 piksel).',
         ];
     }
 }

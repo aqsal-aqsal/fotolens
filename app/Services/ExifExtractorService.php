@@ -147,8 +147,9 @@ class ExifExtractorService
     {
         $lines = [];
 
-        if (! empty($fileMeta['original_filename'])) {
-            $lines[] = '- Nama File: '.$fileMeta['original_filename'];
+        $safeFilename = $this->cleanString($fileMeta['original_filename'] ?? null);
+        if ($safeFilename !== null) {
+            $lines[] = '- Nama File: '.$safeFilename;
         }
 
         if (! empty($fileMeta['mime_type'])) {
@@ -277,7 +278,7 @@ class ExifExtractorService
         }
 
         $string = trim((string) $value);
-        $string = preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $string) ?? $string;
+        $string = preg_replace('/[\x00-\x1F\x7F<>`]+/u', ' ', $string) ?? $string;
 
         if (! mb_check_encoding($string, 'UTF-8')) {
             $string = mb_convert_encoding($string, 'UTF-8', 'ISO-8859-1');

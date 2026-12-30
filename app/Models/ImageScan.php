@@ -8,8 +8,10 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 #[Fillable([
+    'public_id',
     'original_filename',
     'image_path',
     'mime_type',
@@ -30,6 +32,20 @@ class ImageScan extends Model
 {
     /** @use HasFactory<ImageScanFactory> */
     use HasFactory;
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $scan): void {
+            if (! is_string($scan->public_id) || $scan->public_id === '') {
+                $scan->public_id = (string) Str::ulid();
+            }
+        });
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
 
     /**
      * Get the attributes that should be cast.

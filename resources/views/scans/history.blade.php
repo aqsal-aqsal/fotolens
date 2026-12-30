@@ -17,7 +17,7 @@
             href="{{ route('scans.create') }}"
             class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
         >
-            <i class="ph ph-plus text-sm" aria-hidden="true"></i>
+            <x-icon name="plus" class="h-3.5 w-3.5" />
             <span>Inspeksi Foto Baru</span>
         </a>
     </div>
@@ -50,7 +50,7 @@
     @if ($scans->isEmpty())
         <div class="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-6 py-16 text-center">
             <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]">
-                <i class="ph ph-images text-xl" aria-hidden="true"></i>
+                <x-icon name="images" class="h-5 w-5" />
             </div>
             <h2 class="font-display text-base font-bold text-[var(--text-primary)]">Belum ada catatan spesimen</h2>
             <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
@@ -167,7 +167,7 @@
                                     class="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
                                 >
                                     <span>Buka</span>
-                                    <i class="ph ph-arrow-right text-xs" aria-hidden="true"></i>
+                                    <x-icon name="arrow-right" class="h-3 w-3" />
                                 </a>
                             </td>
                         </tr>

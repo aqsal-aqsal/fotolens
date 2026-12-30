@@ -50,7 +50,7 @@ class ImageScanController extends Controller
             $uploadedMeta = $this->imageUploadService->store($request->file('photo'));
 
             $exifData = $this->exifExtractorService->extract(
-                $uploadedMeta['full_path'],
+                $uploadedMeta['exif_source_path'],
                 $uploadedMeta['mime_type'],
             );
 
@@ -210,6 +210,7 @@ class ImageScanController extends Controller
     {
         return [
             'id' => $scan->id,
+            'public_id' => $scan->public_id,
             'original_filename' => $scan->original_filename,
             'image_url' => $scan->imageUrl(),
             'mime_type' => $scan->mime_type,

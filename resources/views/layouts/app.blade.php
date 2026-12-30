@@ -7,7 +7,7 @@
     <meta name="description" content="Inspeksi forensik citra digital berbasis ekstraksi header biner EXIF dan evaluasi integritas piksel.">
     <title>@yield('title', 'FotoLens | Inspeksi Forensik & Metadata Citra')</title>
 
-    <script>
+    <script nonce="{{ Vite::cspNonce() }}">
         (function () {
             try {
                 var saved = localStorage.getItem('fotolens-theme');
@@ -18,8 +18,6 @@
             } catch (e) {}
         })();
     </script>
-
-    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/regular/style.css">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -37,10 +35,10 @@
         <div class="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <a
                 href="{{ route('scans.create') }}"
-                class="group inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] rounded-md"
+                class="group inline-flex items-center gap-2.5 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)]"
             >
                 <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent)] transition-colors duration-200 group-hover:border-[var(--accent)]">
-                    <i class="ph ph-aperture text-lg" aria-hidden="true"></i>
+                    <x-icon name="aperture" class="h-4 w-4" />
                 </span>
                 <span class="font-display text-lg font-bold tracking-[-0.03em] text-[var(--text-primary)]">
                     FotoLens
@@ -52,17 +50,17 @@
                     <a
                         href="{{ route('scans.create') }}"
                         @if (request()->routeIs('scans.create')) aria-current="page" @endif
-                        class=" relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.create') ? 'text-[var(--text-primary)] font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70' }}"
+                        class="relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.create') ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)]' }}"
                     >
-                        <i class="ph ph-scan text-base {{ request()->routeIs('scans.create') ? 'text-[var(--accent)]' : '' }}" aria-hidden="true"></i>
+                        <x-icon name="scan" class="h-4 w-4 {{ request()->routeIs('scans.create') ? 'text-[var(--accent)]' : '' }}" />
                         <span>Analisis Foto</span>
                     </a>
                     <a
                         href="{{ route('scans.history') }}"
                         @if (request()->routeIs('scans.history')) aria-current="page" @endif
-                        class="relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.history') ? 'text-[var(--text-primary)] font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70' }}"
+                        class="relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.history') ? 'border border-[var(--border-hairline)] bg-[var(--bg-surface)] font-semibold text-[var(--text-primary)]' : 'text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]/70 hover:text-[var(--text-primary)]' }}"
                     >
-                        <i class="ph ph-archive text-base {{ request()->routeIs('scans.history') ? 'text-[var(--accent)]' : '' }}" aria-hidden="true"></i>
+                        <x-icon name="archive" class="h-4 w-4 {{ request()->routeIs('scans.history') ? 'text-[var(--accent)]' : '' }}" />
                         <span>Riwayat</span>
                     </a>
                 </nav>
@@ -75,7 +73,8 @@
                     aria-label="Ubah mode tampilan terang atau gelap"
                     class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
-                    <i id="theme-toggle-icon" class="ph ph-moon text-sm" aria-hidden="true"></i>
+                    <x-icon id="theme-icon-moon" name="moon" class="h-3.5 w-3.5" />
+                    <x-icon id="theme-icon-sun" name="sun" class="hidden h-3.5 w-3.5" />
                     <span id="theme-toggle-label" class="hidden sm:inline">Gelap</span>
                 </button>
             </div>
@@ -86,7 +85,7 @@
         <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
             @if (session('status'))
                 <div class="mb-6 flex items-center gap-2.5 rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100" role="status">
-                    <i class="ph ph-check-circle text-base text-emerald-700 dark:text-emerald-300" aria-hidden="true"></i>
+                    <x-icon name="check-circle" class="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
                     <span class="font-medium">{{ session('status') }}</span>
                 </div>
             @endif
