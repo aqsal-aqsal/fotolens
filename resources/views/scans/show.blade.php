@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Hasil Analisis Forensik #' . $scan->id . ' — FotoLens')
+@section('title', 'Laporan Forensik #' . $scan->id . ' | FotoLens')
 
 @php
     $exif = is_array($scan->exif_data) ? $scan->exif_data : [];
@@ -10,12 +10,16 @@
     $aiScore = $scan->ai_probability_score;
     $editScore = $scan->edit_probability_score;
 
-    $aiBarColor = $aiScore >= 70 ? 'bg-rose-600' : ($aiScore >= 35 ? 'bg-amber-500' : 'bg-emerald-600');
-    $aiTextColor = $aiScore >= 70 ? 'text-rose-700' : ($aiScore >= 35 ? 'text-amber-700' : 'text-emerald-700');
+    $aiTone = $aiScore >= 70
+        ? 'text-rose-700 dark:text-rose-300'
+        : ($aiScore >= 35 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300');
+    $aiBar = $aiScore >= 70 ? 'bg-rose-600 dark:bg-rose-400' : ($aiScore >= 35 ? 'bg-amber-500' : 'bg-emerald-600 dark:bg-emerald-400');
     $aiLevelLabel = $aiScore >= 70 ? 'Indikasi Tinggi' : ($aiScore >= 35 ? 'Indikasi Sedang' : 'Indikasi Rendah');
 
-    $editBarColor = $editScore >= 70 ? 'bg-amber-500' : ($editScore >= 35 ? 'bg-amber-400' : 'bg-emerald-600');
-    $editTextColor = $editScore >= 70 ? 'text-amber-800' : ($editScore >= 35 ? 'text-amber-700' : 'text-emerald-700');
+    $editTone = $editScore >= 70
+        ? 'text-amber-800 dark:text-amber-300'
+        : ($editScore >= 35 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-300');
+    $editBar = $editScore >= 70 ? 'bg-amber-600 dark:bg-amber-400' : ($editScore >= 35 ? 'bg-amber-500' : 'bg-emerald-600 dark:bg-emerald-400');
     $editLevelLabel = $editScore >= 70 ? 'Indikasi Tinggi' : ($editScore >= 35 ? 'Indikasi Sedang' : 'Indikasi Rendah');
 
     $cameraSummary = trim(implode(' ', array_filter([
@@ -23,328 +27,286 @@
         $exif['camera_model'] ?? null,
     ])));
 
-    $exposureSummary = implode(' · ', array_filter([
+    $exposureSummary = implode(' / ', array_filter([
         $exif['aperture'] ?? null,
         $exif['exposure_time'] ?? null,
         ! empty($exif['iso']) ? 'ISO ' . $exif['iso'] : null,
         $exif['focal_length'] ?? null,
     ]));
+
+    $rubricIcons = [
+        'lighting_and_shadows' => 'ph-sun-dim',
+        'texture_and_noise' => 'ph-waveform',
+        'anatomy_and_geometry' => 'ph-polygon',
+        'edge_blending' => 'ph-selection-plus',
+    ];
 @endphp
 
 @section('content')
-    <div class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex items-center gap-3">
+    {{-- Top Dossier Action Bar --}}
+    <div class="mb-6 flex flex-col gap-3 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex items-center gap-2.5 text-xs">
             <a
                 href="{{ route('scans.history') }}"
-                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:text-slate-950"
+                class="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
             >
-                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 18l-6-6 6-6"></path>
-                </svg>
+                <i class="ph ph-arrow-left text-sm" aria-hidden="true"></i>
                 <span>Riwayat Analisis</span>
             </a>
-            <span class="font-mono text-xs text-slate-400">/</span>
-            <span class="font-mono text-xs font-medium text-slate-600">Laporan #{{ $scan->id }}</span>
+            <span class="font-mono text-[var(--border-strong)]">/</span>
+            <span class="font-mono font-medium text-[var(--text-primary)] tabular-nums">Laporan #{{ $scan->id }}</span>
         </div>
 
         <a
             href="{{ route('scans.create') }}"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
         >
-            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" d="M12 5v14M5 12h14"></path>
-            </svg>
-            <span>Analisis Foto Baru</span>
+            <i class="ph ph-plus text-sm" aria-hidden="true"></i>
+            <span>Inspeksi Foto Baru</span>
         </a>
     </div>
 
-    <div class="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
-        {{-- Kolom Kiri: Foto & Metadata EXIF --}}
-        <div class="space-y-6 lg:col-span-5">
-            <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
-                <div class="flex items-center justify-between border-b border-slate-200 px-4 py-3">
-                    <div class="min-w-0">
-                        <p class="truncate text-xs font-semibold text-slate-900" title="{{ $scan->original_filename }}">
-                            {{ $scan->original_filename }}
-                        </p>
-                        <p class="font-mono text-[11px] text-slate-500">
-                            {{ strtoupper(str_replace('image/', '', $scan->mime_type)) }} &bull; {{ $scan->dimensionsLabel() }} &bull; {{ $scan->formattedFileSize() }}
-                        </p>
-                    </div>
-                    <a
-                        href="{{ $scan->imageUrl() }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex shrink-0 items-center gap-1 rounded border border-slate-200 px-2.5 py-1 text-[11px] font-medium text-slate-700 transition hover:border-slate-400 hover:text-slate-950"
-                    >
-                        <span>Buka Asli</span>
-                        <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 17 17 7M9 7h8v8"></path>
-                        </svg>
-                    </a>
+    {{-- Full-Width Dossier Verdict & Probability Readout --}}
+    <section class="enter-rise mb-8 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-7 {{ $scan->verdict->panelClasses() }}">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+            <div class="lg:col-span-7">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <span class="inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold {{ $scan->verdict->badgeClasses() }}">
+                        {{ $scan->verdict->label() }}
+                    </span>
+                    <span class="font-mono text-xs text-[var(--text-muted)]">
+                        {{ $scan->verdict->value }}
+                    </span>
                 </div>
 
-                <div class="checkerboard-bg flex max-h-[520px] items-center justify-center p-4">
+                <h1 class="mt-3 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
+                    {{ $scan->verdict->label() }}
+                </h1>
+                <p class="mt-2 max-w-[62ch] text-sm leading-relaxed text-[var(--text-secondary)]">
+                    {{ $scan->verdict->summary() }}
+                </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+                <div>
+                    <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Sintesis AI</p>
+                    <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
+                        {{ $aiScore }}<span class="text-lg text-[var(--text-muted)]">%</span>
+                    </p>
+                    <div class="mt-2.5 h-1 w-full bg-[var(--bg-subtle)]" role="progressbar" aria-valuenow="{{ $aiScore }}" aria-valuemin="0" aria-valuemax="100" aria-label="Skor indikasi AI {{ $aiScore }} persen">
+                        <div class="h-full {{ $aiBar }}" style="width: {{ $aiScore }}%"></div>
+                    </div>
+                    <p class="mt-1.5 text-xs font-medium {{ $aiTone }}">{{ $aiLevelLabel }}</p>
+                </div>
+
+                <div>
+                    <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Editan Manual</p>
+                    <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
+                        {{ $editScore }}<span class="text-lg text-[var(--text-muted)]">%</span>
+                    </p>
+                    <div class="mt-2.5 h-1 w-full bg-[var(--bg-subtle)]" role="progressbar" aria-valuenow="{{ $editScore }}" aria-valuemin="0" aria-valuemax="100" aria-label="Skor indikasi editan manual {{ $editScore }} persen">
+                        <div class="h-full {{ $editBar }}" style="width: {{ $editScore }}%"></div>
+                    </div>
+                    <p class="mt-1.5 text-xs font-medium {{ $editTone }}">{{ $editLevelLabel }}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+        {{-- Left Column: Specimen Lightbox + Technical EXIF Ledger --}}
+        <aside class="enter-rise enter-delay-1 space-y-8 lg:col-span-5">
+            <div class="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+                    <div class="min-w-0">
+                        <p class="truncate text-xs font-semibold text-[var(--text-primary)]" title="{{ $scan->original_filename }}">
+                            {{ $scan->original_filename }}
+                        </p>
+                        <p class="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
+                            {{ strtoupper(str_replace('image/', '', $scan->mime_type)) }} &middot; {{ $scan->dimensionsLabel() }} &middot; {{ $scan->formattedFileSize() }}
+                        </p>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <div class="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-[11px] font-medium" role="group" aria-label="Latar meja periksa">
+                            <button type="button" data-set-backdrop="grid" aria-pressed="true" class="rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[var(--bg-surface)] transition">
+                                Grid
+                            </button>
+                            <button type="button" data-set-backdrop="dark" aria-pressed="false" class="rounded-sm px-2 py-0.5 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]">
+                                Gelap
+                            </button>
+                            <button type="button" data-set-backdrop="light" aria-pressed="false" class="rounded-sm px-2 py-0.5 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]">
+                                Terang
+                            </button>
+                        </div>
+
+                        <a
+                            href="{{ $scan->imageUrl() }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        >
+                            <span>Asli</span>
+                            <i class="ph ph-arrow-up-right text-xs" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div id="specimen-stage" class="specimen-stage flex max-h-[520px] items-center justify-center p-4 transition-colors duration-200" data-backdrop="grid">
                     <img
                         src="{{ $scan->imageUrl() }}"
-                        alt="Foto hasil analisis {{ $scan->original_filename }}"
-                        class="max-h-[480px] w-auto rounded border border-slate-200/80 object-contain"
+                        alt="Spesimen foto hasil analisis {{ $scan->original_filename }}"
+                        class="max-h-[480px] w-auto rounded-sm object-contain"
                     >
                 </div>
             </div>
 
-            {{-- Ringkasan Metadata EXIF --}}
-            <section class="rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="exif-heading">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
-                    <div>
-                        <h2 id="exif-heading" class="text-sm font-bold text-slate-950">Ringkasan Metadata EXIF &amp; Teknis</h2>
-                        <p class="text-xs text-slate-500">Diekstrak langsung dari header biner file sebelum analisis AI</p>
-                    </div>
-                    @if (! empty($exif['has_exif']))
-                        <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-700">
-                            EXIF Tersedia
-                        </span>
-                    @else
-                        <span class="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase text-slate-500">
-                            Tanpa EXIF
-                        </span>
-                    @endif
+            {{-- Technical EXIF Ledger (Open Hairline List, No Nested Card Boxes) --}}
+            <section aria-labelledby="exif-heading">
+                <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2.5">
+                    <h2 id="exif-heading" class="font-display text-sm font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                        Metadata Biner EXIF &amp; Jejak Berkas
+                    </h2>
+                    <span class="font-mono text-[11px] font-medium {{ ! empty($exif['has_exif']) ? 'text-emerald-700 dark:text-emerald-300' : 'text-[var(--text-muted)]' }}">
+                        {{ ! empty($exif['has_exif']) ? 'EXIF TERBACA' : 'TANPA EXIF' }}
+                    </span>
                 </div>
 
-                <dl class="mt-4 divide-y divide-slate-100 text-xs">
+                <dl class="divide-y divide-[var(--border-hairline)] text-xs">
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Perangkat Kamera</dt>
-                        <dd class="text-right font-medium text-slate-900">{{ $cameraSummary !== '' ? $cameraSummary : 'Tidak tercatat' }}</dd>
+                        <dt class="text-[var(--text-muted)]">Perangkat Kamera</dt>
+                        <dd class="text-right font-medium text-[var(--text-primary)]">{{ $cameraSummary !== '' ? $cameraSummary : 'Tidak tercatat' }}</dd>
                     </div>
 
                     @if (! empty($exif['lens_model']))
                         <div class="flex items-start justify-between gap-4 py-2.5">
-                            <dt class="text-slate-500">Model Lensa</dt>
-                            <dd class="text-right font-medium text-slate-900">{{ $exif['lens_model'] }}</dd>
+                            <dt class="text-[var(--text-muted)]">Model Lensa</dt>
+                            <dd class="text-right font-medium text-[var(--text-primary)]">{{ $exif['lens_model'] }}</dd>
                         </div>
                     @endif
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Software / Pemroses</dt>
+                        <dt class="text-[var(--text-muted)]">Software Pemroses</dt>
                         <dd class="text-right">
                             @if (! empty($exif['software']))
-                                <span class="inline-flex items-center gap-1.5 font-medium {{ ! empty($exif['software_suspicious']) ? 'rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-amber-900' : 'text-slate-900' }}">
+                                <span class="font-medium {{ ! empty($exif['software_suspicious']) ? 'rounded-md border border-amber-600/40 bg-amber-500/12 px-2 py-0.5 text-amber-950 dark:text-amber-200' : 'text-[var(--text-primary)]' }}">
                                     {{ $exif['software'] }}
                                 </span>
                             @else
-                                <span class="text-slate-500">Tidak tercatat</span>
+                                <span class="text-[var(--text-muted)]">Tidak tercatat</span>
                             @endif
                         </dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Tanggal Pengambilan</dt>
-                        <dd class="text-right font-mono text-slate-900">{{ $exif['captured_at'] ?? 'Tidak tercatat' }}</dd>
+                        <dt class="text-[var(--text-muted)]">Waktu Pengambilan</dt>
+                        <dd class="text-right font-mono text-[var(--text-primary)] tabular-nums">{{ $exif['captured_at'] ?? 'Tidak tercatat' }}</dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Parameter Eksposur</dt>
-                        <dd class="text-right font-mono text-slate-900">{{ $exposureSummary !== '' ? $exposureSummary : 'Tidak tercatat' }}</dd>
+                        <dt class="text-[var(--text-muted)]">Parameter Eksposur</dt>
+                        <dd class="text-right font-mono text-[var(--text-primary)] tabular-nums">{{ $exposureSummary !== '' ? $exposureSummary : 'Tidak tercatat' }}</dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Koordinat GPS</dt>
-                        <dd class="text-right font-medium text-slate-900">{{ ! empty($exif['has_gps']) ? 'Tersedia di EXIF' : 'Tidak ada' }}</dd>
+                        <dt class="text-[var(--text-muted)]">Data Lokasi GPS</dt>
+                        <dd class="text-right font-medium text-[var(--text-primary)]">{{ ! empty($exif['has_gps']) ? 'Tersedia di header' : 'Tidak ada' }}</dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Model Pemeriksa</dt>
-                        <dd class="text-right font-mono font-medium text-slate-900">{{ $scan->model_used }}</dd>
+                        <dt class="text-[var(--text-muted)]">Model Pemeriksa</dt>
+                        <dd class="text-right font-mono text-[var(--text-primary)]">{{ $scan->model_used }}</dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">
-                        <dt class="text-slate-500">Waktu Scan</dt>
-                        <dd class="text-right font-mono text-slate-900">{{ $scan->created_at?->format('d M Y, H:i:s') }}</dd>
+                        <dt class="text-[var(--text-muted)]">Waktu Pemindaian</dt>
+                        <dd class="text-right font-mono text-[var(--text-primary)] tabular-nums">{{ $scan->created_at?->format('d M Y, H:i:s') }}</dd>
                     </div>
 
                     @if ($scan->file_hash)
-                        <div class="py-2.5">
-                            <dt class="text-slate-500">SHA-256 Checksum</dt>
-                            <dd class="mt-1 break-all rounded bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-600">
+                        <div class="py-3">
+                            <dt class="text-[var(--text-muted)]">Checksum SHA-256</dt>
+                            <dd class="mt-1.5 break-all rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
                                 {{ $scan->file_hash }}
                             </dd>
                         </div>
                     @endif
                 </dl>
             </section>
-        </div>
+        </aside>
 
-        {{-- Kolom Kanan: Verdict, Skor, Rubrik, & Anomali --}}
-        <div class="space-y-6 lg:col-span-7">
-            {{-- Kartu Status Utama (Verdict) --}}
-            <section class="rounded-xl border p-5 sm:p-6 {{ $scan->verdict->panelClasses() }}">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <span class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider {{ $scan->verdict->badgeClasses() }}">
-                        <span class="h-2 w-2 rounded-full {{ $scan->verdict->dotClasses() }}"></span>
-                        {{ $scan->verdict->label() }}
-                    </span>
-                    <span class="font-mono text-xs text-slate-500">
-                        Kode: {{ $scan->verdict->value }}
-                    </span>
+        {{-- Right Column: 4-Dimension Rubric Matrix + Anomaly Audit Log --}}
+        <div class="enter-rise enter-delay-2 space-y-10 lg:col-span-7">
+            <section aria-labelledby="rubric-heading">
+                <div class="border-b border-[var(--border-strong)] pb-2.5">
+                    <h2 id="rubric-heading" class="font-display text-base font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+                        Evaluasi Empat Dimensi Rubrik Forensik
+                    </h2>
                 </div>
 
-                <h1 class="mt-3 text-xl font-bold tracking-tight text-slate-950 sm:text-2xl">
-                    {{ $scan->verdict->label() }}
-                </h1>
-                <p class="mt-1.5 text-sm leading-relaxed text-slate-700">
-                    {{ $scan->verdict->summary() }}
-                </p>
-
-                <div class="mt-4 rounded-lg border border-slate-300/80 bg-white/90 px-4 py-3 text-xs leading-relaxed text-slate-700">
-                    <span class="font-semibold text-slate-950">Disclaimer Forensik:</span>
-                    Skor persentase dan kesimpulan di halaman ini merupakan <strong>estimasi indikasi probabilistik</strong> berdasarkan analisis visual AI serta metadata yang tersisa pada file, bukan pembuktian mutlak 100%.
-                </div>
-            </section>
-
-            {{-- Visualisasi Skor Persentase (Gauge / Progress Bars) --}}
-            <section class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="scores-heading">
-                <div class="mb-5 flex items-center justify-between">
-                    <div>
-                        <h2 id="scores-heading" class="text-base font-bold text-slate-950">Estimasi Skor Probabilitas</h2>
-                        <p class="text-xs text-slate-500">Perbandingan sinyal sintesis AI generatif terhadap manipulasi penyuntingan manual</p>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {{-- Meter Skor AI --}}
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                        <div class="flex items-baseline justify-between">
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Indikasi Generate AI</p>
-                                <p class="mt-0.5 text-xs font-medium {{ $aiTextColor }}">{{ $aiLevelLabel }}</p>
-                            </div>
-                            <span class="font-mono text-3xl font-bold tabular-nums text-slate-950">{{ $aiScore }}<span class="text-lg text-slate-500">%</span></span>
-                        </div>
-
-                        <div class="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $aiScore }}" aria-valuemin="0" aria-valuemax="100" aria-label="Skor indikasi AI {{ $aiScore }} persen">
-                            <div class="h-full rounded-full transition-all duration-500 {{ $aiBarColor }}" style="width: {{ $aiScore }}%"></div>
-                        </div>
-
-                        <div class="mt-2 flex justify-between font-mono text-[10px] text-slate-400">
-                            <span>0% Alami</span>
-                            <span>50%</span>
-                            <span>100% Sintetis</span>
-                        </div>
-                    </div>
-
-                    {{-- Meter Skor Editan Manual --}}
-                    <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-                        <div class="flex items-baseline justify-between">
-                            <div>
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Indikasi Editan Manual</p>
-                                <p class="mt-0.5 text-xs font-medium {{ $editTextColor }}">{{ $editLevelLabel }}</p>
-                            </div>
-                            <span class="font-mono text-3xl font-bold tabular-nums text-slate-950">{{ $editScore }}<span class="text-lg text-slate-500">%</span></span>
-                        </div>
-
-                        <div class="mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-200" role="progressbar" aria-valuenow="{{ $editScore }}" aria-valuemin="0" aria-valuemax="100" aria-label="Skor indikasi editan manual {{ $editScore }} persen">
-                            <div class="h-full rounded-full transition-all duration-500 {{ $editBarColor }}" style="width: {{ $editScore }}%"></div>
-                        </div>
-
-                        <div class="mt-2 flex justify-between font-mono text-[10px] text-slate-400">
-                            <span>0% Utuh</span>
-                            <span>50%</span>
-                            <span>100% Dimanipulasi</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {{-- Rincian 4 Kategori Rubrik Forensik --}}
-            <section class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="rubric-heading">
-                <div class="mb-5">
-                    <h2 id="rubric-heading" class="text-base font-bold text-slate-950">Rincian 4 Kategori Rubrik Forensik</h2>
-                    <p class="text-xs text-slate-500">Evaluasi terstruktur pada setiap dimensi integritas visual</p>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2">
                     @foreach ($rubricLabels as $key => $meta)
-                        <div class="flex flex-col rounded-xl border border-slate-200 bg-slate-50/40 p-4">
-                            <div class="flex items-start gap-3">
-                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-800">
-                                    @switch($key)
-                                        @case('lighting_and_shadows')
-                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <circle cx="12" cy="12" r="4"></circle>
-                                                <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"></path>
-                                            </svg>
-                                            @break
-                                        @case('texture_and_noise')
-                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"></path>
-                                                <circle cx="8" cy="6" r="1.5" fill="currentColor"></circle>
-                                                <circle cx="15" cy="12" r="1.5" fill="currentColor"></circle>
-                                                <circle cx="10" cy="18" r="1.5" fill="currentColor"></circle>
-                                            </svg>
-                                            @break
-                                        @case('anatomy_and_geometry')
-                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <polygon points="12 3 21 19 3 19"></polygon>
-                                                <path stroke-linecap="round" d="M12 3v16"></path>
-                                            </svg>
-                                            @break
-                                        @default
-                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                                                <rect x="3" y="3" width="11" height="11" rx="2"></rect>
-                                                <rect x="10" y="10" width="11" height="11" rx="2"></rect>
-                                            </svg>
-                                    @endswitch
-                                </span>
-                                <div>
-                                    <h3 class="text-sm font-semibold text-slate-950">{{ $meta['title'] }}</h3>
-                                    <p class="text-[11px] text-slate-500">{{ $meta['subtitle'] }}</p>
-                                </div>
+                        <article class="flex flex-col bg-[var(--bg-surface)] p-5">
+                            <div class="flex items-center gap-2.5">
+                                <i class="ph {{ $rubricIcons[$key] ?? 'ph-magnifying-glass' }} text-lg text-[var(--accent)]" aria-hidden="true"></i>
+                                <h3 class="font-display text-sm font-semibold text-[var(--text-primary)]">
+                                    {{ $meta['title'] }}
+                                </h3>
                             </div>
-
-                            <p class="mt-3 text-xs leading-relaxed text-slate-700">
-                                {{ $rubrics[$key] ?? 'Tidak ada catatan khusus pada kategori ini.' }}
+                            <p class="mt-1 text-[11px] text-[var(--text-muted)]">
+                                {{ $meta['subtitle'] }}
                             </p>
-                        </div>
+                            <p class="mt-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                {{ $rubrics[$key] ?? 'Tidak ada catatan khusus pada dimensi ini.' }}
+                            </p>
+                        </article>
                     @endforeach
                 </div>
             </section>
 
-            {{-- Daftar Temuan Anomali Spesifik & Catatan Kepercayaan --}}
-            <section class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="anomalies-heading">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <h2 id="anomalies-heading" class="text-base font-bold text-slate-950">Temuan Anomali Spesifik</h2>
-                        <p class="text-xs text-slate-500">Daftar kejanggalan visual atau metadata yang teridentifikasi</p>
-                    </div>
-                    <span class="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 font-mono text-xs font-semibold text-slate-700">
-                        {{ count($anomalies) }} Temuan
+            <section aria-labelledby="anomalies-heading">
+                <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2.5">
+                    <h2 id="anomalies-heading" class="font-display text-base font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+                        Temuan Anomali Spesifik
+                    </h2>
+                    <span class="font-mono text-xs font-medium text-[var(--text-muted)] tabular-nums">
+                        {{ count($anomalies) }} temuan tercatat
                     </span>
                 </div>
 
                 @if (count($anomalies) > 0)
-                    <ul class="mt-4 space-y-2.5">
+                    <ol class="divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]">
                         @foreach ($anomalies as $index => $anomaly)
-                            <li class="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs leading-relaxed text-slate-800">
-                                <span class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-900 font-mono text-[10px] font-bold text-white">
-                                    {{ $index + 1 }}
+                            <li class="flex items-start gap-3.5 py-3.5 text-xs leading-relaxed text-[var(--text-primary)]">
+                                <span class="font-mono text-[11px] font-semibold text-[var(--accent)] tabular-nums">
+                                    {{ str_pad((string) ($index + 1), 2, '0', STR_PAD_LEFT) }}
                                 </span>
                                 <span>{{ $anomaly }}</span>
                             </li>
                         @endforeach
-                    </ul>
+                    </ol>
                 @else
-                    <div class="mt-4 flex items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3.5 text-xs text-emerald-900">
-                        <svg class="h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        <span>Tidak ditemukan anomali visual maupun ketidakkonsistenan struktur piksel yang menonjol pada foto ini.</span>
+                    <div class="mt-4 flex items-center gap-2.5 rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3.5 text-xs text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100">
+                        <i class="ph ph-check-circle text-base text-emerald-700 dark:text-emerald-300" aria-hidden="true"></i>
+                        <span>Tidak ditemukan anomali visual maupun ketidakkonsistenan struktur piksel yang menonjol pada spesimen ini.</span>
                     </div>
                 @endif
+            </section>
 
-                <div class="mt-5 border-t border-slate-100 pt-4">
-                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500">Catatan Kepercayaan &amp; Keterbatasan Analisis</h3>
-                    <p class="mt-1.5 text-xs leading-relaxed text-slate-700">
+            <section class="grid grid-cols-1 gap-6 border-t border-[var(--border-hairline)] pt-6 sm:grid-cols-2">
+                <div>
+                    <h3 class="font-display text-xs font-bold text-[var(--text-primary)]">
+                        Catatan Kepercayaan &amp; Keterbatasan
+                    </h3>
+                    <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {{ $scan->confidence_note }}
+                    </p>
+                </div>
+
+                <div class="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    <p class="font-display font-bold text-[var(--text-primary)]">Disclaimer Forensik</p>
+                    <p class="mt-1">
+                        Skor persentase dan kesimpulan di laporan ini merupakan <strong>estimasi indikasi probabilistik</strong> dari pembacaan visual model AI serta metadata berkas yang tersisa, bukan bukti forensik hukum yang bersifat mutlak.
                     </p>
                 </div>
             </section>

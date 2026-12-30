@@ -14,7 +14,66 @@ function formatBytes(bytes) {
     return `${bytes} B`;
 }
 
+function initThemeSwitch() {
+    const toggleBtn = document.getElementById('theme-toggle-button');
+    const toggleLabel = document.getElementById('theme-toggle-label');
+    const toggleIcon = document.getElementById('theme-toggle-icon');
+
+    function syncThemeUi() {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (toggleLabel) {
+            toggleLabel.textContent = isDark ? 'Terang' : 'Gelap';
+        }
+        if (toggleIcon) {
+            toggleIcon.className = isDark ? 'ph ph-sun text-sm' : 'ph ph-moon text-sm';
+        }
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        }
+    }
+
+    syncThemeUi();
+
+    toggleBtn?.addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        document.documentElement.classList.toggle('dark', nextDark);
+        try {
+            localStorage.setItem('fotolens-theme', nextDark ? 'dark' : 'light');
+        } catch {
+            // Ignore storage blocks in private mode
+        }
+        syncThemeUi();
+    });
+}
+
+function initSpecimenBackdropControls() {
+    const stage = document.getElementById('specimen-stage');
+    const buttons = document.querySelectorAll('[data-set-backdrop]');
+
+    if (!stage || buttons.length === 0) {
+        return;
+    }
+
+    buttons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const mode = button.getAttribute('data-set-backdrop') || 'grid';
+            stage.setAttribute('data-backdrop', mode);
+
+            buttons.forEach((btn) => {
+                const active = btn === button;
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+                btn.classList.toggle('bg-[var(--text-primary)]', active);
+                btn.classList.toggle('text-[var(--bg-surface)]', active);
+                btn.classList.toggle('text-[var(--text-muted)]', !active);
+            });
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initThemeSwitch();
+    initSpecimenBackdropControls();
+
     const form = document.getElementById('forensic-upload-form');
     const fileInput = document.getElementById('photo-input');
     const dropzone = document.getElementById('dropzone-area');
@@ -157,6 +216,13 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !isSubmitting && activeObjectUrl) {
+            hideClientError();
+            resetSelection();
+        }
+    });
+
     clearButton?.addEventListener('click', (event) => {
         event.stopPropagation();
         if (isSubmitting) {
@@ -176,7 +242,7 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             event.stopPropagation();
             if (!isSubmitting) {
-                dropzone.classList.add('border-slate-900', 'bg-slate-100/80');
+                dropzone.setAttribute('data-dragover', 'true');
             }
         });
     });
@@ -185,7 +251,7 @@ document.addEventListener('DOMContentLoaded', () => {
         dropzone.addEventListener(eventName, (event) => {
             event.preventDefault();
             event.stopPropagation();
-            dropzone.classList.remove('border-slate-900', 'bg-slate-100/80');
+            dropzone.removeAttribute('data-dragover');
         });
     });
 
@@ -229,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         submitIdleIcon?.classList.add('hidden');
         submitSpinner?.classList.remove('hidden');
         if (submitLabel) {
-            submitLabel.textContent = 'Menganalisis Foto...';
+            submitLabel.textContent = 'Memeriksa Citra...';
         }
         loadingPanel?.classList.remove('hidden');
     });

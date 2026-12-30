@@ -1,72 +1,93 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-50 text-slate-900">
+<html lang="id" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'FotoLens — Deteksi Forensik Editan & Foto AI')</title>
+    <meta name="description" content="Inspeksi forensik citra digital berbasis ekstraksi header biner EXIF dan evaluasi integritas piksel.">
+    <title>@yield('title', 'FotoLens | Inspeksi Forensik & Metadata Citra')</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('fotolens-theme');
+                var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (saved === 'dark' || (!saved && prefersDark)) {
+                    document.documentElement.classList.add('dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.2/src/regular/style.css">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full flex flex-col bg-slate-50 text-slate-900 antialiased selection:bg-slate-900 selection:text-white">
-    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur-sm">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-            <a href="{{ route('scans.create') }}" class="group flex items-center gap-3 focus:outline-none">
-                <span class="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-900 bg-slate-900 text-white transition group-hover:bg-slate-800">
-                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <circle cx="12" cy="12" r="8"></circle>
-                        <circle cx="12" cy="12" r="3.2"></circle>
-                        <path stroke-linecap="round" d="M12 4v2M12 18v2M4 12h2M18 12h2"></path>
-                    </svg>
+<body class="min-h-full flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased selection:bg-[var(--accent)] selection:text-white">
+    <div class="optical-grain pointer-events-none fixed inset-0 z-50 opacity-[0.025]" aria-hidden="true"></div>
+
+    <a
+        href="#main-content"
+        class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--accent)] focus:px-3.5 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
+    >
+        Lewati ke konten utama
+    </a>
+
+    <header class="sticky top-0 z-30 h-16 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/90 backdrop-blur-md">
+        <div class="mx-auto flex h-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <a
+                href="{{ route('scans.create') }}"
+                class="group inline-flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-canvas)] rounded-md"
+            >
+                <span class="flex h-8 w-8 items-center justify-center rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--accent)] transition-colors duration-200 group-hover:border-[var(--accent)]">
+                    <i class="ph ph-aperture text-lg" aria-hidden="true"></i>
                 </span>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="text-base font-bold tracking-tight text-slate-950">FotoLens</span>
-                        <span class="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                            Forensic Lab
-                        </span>
-                    </div>
-                    <p class="hidden text-xs text-slate-500 sm:block">Analisis Indikasi Editan Manual &amp; Citra AI</p>
-                </div>
+                <span class="font-display text-lg font-bold tracking-[-0.03em] text-[var(--text-primary)]">
+                    FotoLens
+                </span>
             </a>
 
-            <nav class="flex items-center gap-1.5 sm:gap-2" aria-label="Navigasi Utama">
-                <a
-                    href="{{ route('scans.create') }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition {{ request()->routeIs('scans.create') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
+            <div class="flex items-center gap-1 sm:gap-2">
+                <nav class="flex items-center gap-1" aria-label="Navigasi Utama">
+                    <a
+                        href="{{ route('scans.create') }}"
+                        @if (request()->routeIs('scans.create')) aria-current="page" @endif
+                        class=" relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.create') ? 'text-[var(--text-primary)] font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70' }}"
+                    >
+                        <i class="ph ph-scan text-base {{ request()->routeIs('scans.create') ? 'text-[var(--accent)]' : '' }}" aria-hidden="true"></i>
+                        <span>Analisis Foto</span>
+                    </a>
+                    <a
+                        href="{{ route('scans.history') }}"
+                        @if (request()->routeIs('scans.history')) aria-current="page" @endif
+                        class="relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] {{ request()->routeIs('scans.history') ? 'text-[var(--text-primary)] font-semibold bg-[var(--bg-surface)] border border-[var(--border-hairline)]' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]/70' }}"
+                    >
+                        <i class="ph ph-archive text-base {{ request()->routeIs('scans.history') ? 'text-[var(--accent)]' : '' }}" aria-hidden="true"></i>
+                        <span>Riwayat</span>
+                    </a>
+                </nav>
+
+                <span class="mx-1 hidden h-4 w-px bg-[var(--border-hairline)] sm:inline-block" aria-hidden="true"></span>
+
+                <button
+                    type="button"
+                    id="theme-toggle-button"
+                    aria-label="Ubah mode tampilan terang atau gelap"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-secondary)] transition duration-200 hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                 >
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 16V4m0 0-4 4m4-4 4 4M4 17v1a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1"></path>
-                    </svg>
-                    <span>Analisis Foto</span>
-                </a>
-                <a
-                    href="{{ route('scans.history') }}"
-                    class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition {{ request()->routeIs('scans.history') ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}"
-                >
-                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>
-                    </svg>
-                    <span>Riwayat</span>
-                </a>
-            </nav>
+                    <i id="theme-toggle-icon" class="ph ph-moon text-sm" aria-hidden="true"></i>
+                    <span id="theme-toggle-label" class="hidden sm:inline">Gelap</span>
+                </button>
+            </div>
         </div>
     </header>
 
-    <main class="flex-1 py-8 sm:py-12">
-        <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+    <main id="main-content" class="flex-1">
+        <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
             @if (session('status'))
-                <div class="mb-6 flex items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" role="status">
-                    <div class="flex items-center gap-2.5">
-                        <svg class="h-4 w-4 shrink-0 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                        <span class="font-medium">{{ session('status') }}</span>
-                    </div>
+                <div class="mb-6 flex items-center gap-2.5 rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3 text-sm text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100" role="status">
+                    <i class="ph ph-check-circle text-base text-emerald-700 dark:text-emerald-300" aria-hidden="true"></i>
+                    <span class="font-medium">{{ session('status') }}</span>
                 </div>
             @endif
 
@@ -74,13 +95,14 @@
         </div>
     </main>
 
-    <footer class="border-t border-slate-200 bg-white">
-        <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+    <footer class="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+        <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <p>
-                <span class="font-semibold text-slate-800">FotoLens</span> &mdash; Pemeriksaan indikasi forensik citra digital berbasis metadata EXIF &amp; Gemini API.
+                <span class="font-display font-semibold text-[var(--text-primary)]">FotoLens</span>.
+                Inspeksi forensik citra digital berbasis pembacaan header EXIF dan evaluasi struktur piksel.
             </p>
-            <p class="text-slate-500">
-                Hasil analisis bersifat estimasi probabilistik, bukan kepastian hukum mutlak.
+            <p>
+                Seluruh skor merupakan estimasi probabilistik teknis, bukan pembuktian hukum mutlak.
             </p>
         </div>
     </footer>
