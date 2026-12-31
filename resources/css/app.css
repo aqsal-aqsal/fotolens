@@ -175,3 +175,42 @@ html.dark .specimen-stage[data-backdrop='grid'] {
         animation: scanSweep 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
 }
+
+/* Clean 1-page Dossier PDF / Print stylesheet */
+@media print {
+    :root,
+    html.dark {
+        --bg-canvas: #ffffff;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f1f1ef;
+        --text-primary: #111111;
+        --text-secondary: #333333;
+        --text-muted: #555555;
+        --border-hairline: #d4d4d0;
+        --border-strong: #888884;
+    }
+
+    body {
+        background: #ffffff !important;
+        color: #111111 !important;
+    }
+
+    header,
+    footer,
+    .optical-grain,
+    .no-print {
+        display: none !important;
+    }
+
+    main > div {
+        max-width: 100% !important;
+        padding: 0 !important;
+    }
+
+    section,
+    article,
+    aside,
+    dl {
+        break-inside: avoid;
+    }
+}

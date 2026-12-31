@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class ImageScanController extends Controller
@@ -44,6 +45,34 @@ class ImageScanController extends Controller
 
     public function store(StoreImageScanRequest $request): RedirectResponse|JsonResponse
     {
+        $uploadedFile = $request->file('photo');
+        $realTempPath = $uploadedFile?->getRealPath();
+        $incomingHash = is_string($realTempPath) && is_readable($realTempPath)
+            ? hash_file('sha256', $realTempPath)
+            : false;
+
+        if (is_string($incomingHash) && $incomingHash !== '') {
+            $cachedScan = ImageScan::query()
+                ->where('file_hash', $incomingHash)
+                ->latest()
+                ->first();
+
+            if ($cachedScan !== null && Storage::disk('public')->exists($cachedScan->image_path)) {
+                if ($request->expectsJson()) {
+                    return response()->json([
+                        'cached' => true,
+                        'message' => 'Hasil analisis instan ditemukan dari arsip checksum SHA-256.',
+                        'redirect_url' => route('scans.show', $cachedScan),
+                        'data' => $this->serializeScan($cachedScan),
+                    ]);
+                }
+
+                return redirect()
+                    ->route('scans.show', $cachedScan)
+                    ->with('status', 'Hasil analisis instan dimuat dari arsip checksum SHA-256.');
+            }
+        }
+
         $uploadedMeta = null;
 
         try {
@@ -71,6 +100,7 @@ class ImageScanController extends Controller
             $scan = ImageScan::query()->create([
                 'original_filename' => $uploadedMeta['original_filename'],
                 'image_path' => $uploadedMeta['image_path'],
+                'ela_image_path' => $uploadedMeta['ela_image_path'],
                 'mime_type' => $uploadedMeta['mime_type'],
                 'file_size' => $uploadedMeta['file_size'],
                 'image_width' => $uploadedMeta['image_width'],
@@ -100,6 +130,7 @@ class ImageScanController extends Controller
         } catch (GeminiForensicException $exception) {
             if ($uploadedMeta !== null) {
                 $this->imageUploadService->delete($uploadedMeta['image_path']);
+                $this->imageUploadService->delete($uploadedMeta['ela_image_path'] ?? null);
             }
 
             Log::warning('Gemini forensic analysis failed', [
@@ -124,6 +155,7 @@ class ImageScanController extends Controller
         } catch (Throwable $exception) {
             if ($uploadedMeta !== null) {
                 $this->imageUploadService->delete($uploadedMeta['image_path']);
+                $this->imageUploadService->delete($uploadedMeta['ela_image_path'] ?? null);
             }
 
             Log::error('Unexpected failure during photo scan', [
@@ -211,21 +243,31 @@ class ImageScanController extends Controller
         return [
             'id' => $scan->id,
             'public_id' => $scan->public_id,
+            'report_code' => strtoupper(substr((string) $scan->public_id, -8)),
+            'report_url' => route('scans.show', $scan),
             'original_filename' => $scan->original_filename,
             'image_url' => $scan->imageUrl(),
+            'ela_image_url' => $scan->elaImageUrl(),
             'mime_type' => $scan->mime_type,
             'file_size' => $scan->file_size,
+            'formatted_file_size' => $scan->formattedFileSize(),
             'image_width' => $scan->image_width,
             'image_height' => $scan->image_height,
+            'dimensions_label' => $scan->dimensionsLabel(),
+            'file_hash' => $scan->file_hash,
             'ai_probability_score' => $scan->ai_probability_score,
             'edit_probability_score' => $scan->edit_probability_score,
             'verdict' => $scan->verdict->value,
             'verdict_label' => $scan->verdict->label(),
+            'verdict_short_label' => $scan->verdict->shortLabel(),
+            'verdict_summary' => $scan->verdict->summary(),
             'rubric_breakdown' => $scan->rubric_breakdown,
+            'rubric_labels' => ImageScan::rubricLabels(),
             'detected_anomalies' => $scan->detected_anomalies,
             'confidence_note' => $scan->confidence_note,
             'exif_data' => $scan->exif_data,
             'model_used' => $scan->model_used,
+            'scanned_at_formatted' => $scan->created_at?->format('d M Y, H:i:s'),
             'created_at' => $scan->created_at?->toIso8601String(),
         ];
     }

@@ -44,7 +44,7 @@
 
 @section('content')
     {{-- Top Dossier Action Bar --}}
-    <div class="mb-6 flex flex-col gap-3 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="no-print mb-6 flex flex-col gap-3 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div class="flex items-center gap-2.5 text-xs">
             <a
                 href="{{ route('scans.history') }}"
@@ -57,13 +57,33 @@
             <span class="font-mono font-medium text-[var(--text-primary)] tabular-nums">Laporan {{ strtoupper(substr((string) $scan->public_id, -8)) }}</span>
         </div>
 
-        <a
-            href="{{ route('scans.create') }}"
-            class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
-        >
-            <x-icon name="plus" class="h-3.5 w-3.5" />
-            <span>Inspeksi Foto Baru</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                data-copy-url="{{ route('scans.show', $scan) }}"
+                class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.985]"
+            >
+                <x-icon name="link" class="h-3.5 w-3.5" />
+                <span data-copy-label>Salin Tautan</span>
+            </button>
+
+            <button
+                type="button"
+                data-print-report
+                class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.985]"
+            >
+                <x-icon name="printer" class="h-3.5 w-3.5" />
+                <span>Cetak / PDF</span>
+            </button>
+
+            <a
+                href="{{ route('scans.create') }}"
+                class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
+            >
+                <x-icon name="plus" class="h-3.5 w-3.5" />
+                <span>Inspeksi Foto Baru</span>
+            </a>
+        </div>
     </div>
 
     {{-- Full-Width Dossier Verdict & Probability Readout --}}
@@ -147,7 +167,40 @@
                         </p>
                     </div>
 
-                    <div class="flex items-center gap-1.5">
+                    <div class="no-print flex flex-wrap items-center gap-1.5">
+                        @if ($scan->elaImageUrl())
+                            <div class="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-[11px] font-medium" role="group" aria-label="Mode tampilan forensik">
+                                <button
+                                    type="button"
+                                    data-specimen-layer="original"
+                                    data-layer-src="{{ $scan->imageUrl() }}"
+                                    aria-pressed="true"
+                                    class="rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[var(--bg-surface)] transition"
+                                >
+                                    Asli
+                                </button>
+                                <button
+                                    type="button"
+                                    data-specimen-layer="ela"
+                                    data-layer-src="{{ $scan->elaImageUrl() }}"
+                                    aria-pressed="false"
+                                    class="rounded-sm px-2 py-0.5 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]"
+                                >
+                                    ELA
+                                </button>
+                            </div>
+                        @endif
+
+                        <button
+                            type="button"
+                            data-toggle-loupe
+                            aria-pressed="false"
+                            class="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                        >
+                            <x-icon name="magnifying-glass" class="h-3 w-3" />
+                            <span>Loupe 3x</span>
+                        </button>
+
                         <div class="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-0.5 text-[11px] font-medium" role="group" aria-label="Latar meja periksa">
                             <button type="button" data-set-backdrop="grid" aria-pressed="true" class="rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[var(--bg-surface)] transition">
                                 Grid
@@ -172,12 +225,20 @@
                     </div>
                 </div>
 
-                <div id="specimen-stage" class="specimen-stage flex max-h-[520px] items-center justify-center p-4 transition-colors duration-200" data-backdrop="grid">
+                <div id="specimen-stage" class="specimen-stage relative flex max-h-[520px] items-center justify-center overflow-hidden p-4 transition-colors duration-200" data-backdrop="grid" data-loupe-container>
                     <img
+                        id="specimen-main-image"
                         src="{{ $scan->imageUrl() }}"
                         alt="Spesimen foto hasil analisis {{ $scan->original_filename }}"
                         class="max-h-[480px] w-auto rounded-sm object-contain"
+                        data-loupe-target
                     >
+                    <canvas class="pointer-events-none absolute inset-0 hidden h-full w-full" data-loupe-canvas></canvas>
+                </div>
+
+                <div id="ela-caption-bar" class="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-4 py-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                    <span class="font-mono font-semibold text-[var(--accent)]">ELA 18x (JPEG Q90):</span>
+                    Area dengan kontras terang mencolok di tengah bidang homogen menandakan perbedaan tingkat kompresi lokal (indikasi tempelan atau retouching).
                 </div>
             </div>
 
@@ -231,6 +292,23 @@
                     <div class="flex items-start justify-between gap-4 py-2.5">
                         <dt class="text-[var(--text-muted)]">Data Lokasi GPS</dt>
                         <dd class="text-right font-medium text-[var(--text-primary)]">{{ ! empty($exif['has_gps']) ? 'Terdeteksi (Dihapus dari salinan publik)' : 'Tidak ada' }}</dd>
+                    </div>
+
+                    <div class="flex items-start justify-between gap-4 py-2.5">
+                        <dt class="text-[var(--text-muted)]">Provenans C2PA / IPTC</dt>
+                        <dd class="text-right font-medium text-[var(--text-primary)]">
+                            @if (! empty($exif['ai_metadata_tag']))
+                                <span class="rounded-md border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-semibold">
+                                    {{ $exif['ai_metadata_tag'] }}
+                                </span>
+                            @elseif (! empty($exif['c2pa_detected']))
+                                <span class="rounded-md border border-emerald-700/30 bg-emerald-600/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200">
+                                    Manifest C2PA Terdeteksi
+                                </span>
+                            @else
+                                <span class="text-[var(--text-muted)]">Tidak ditemukan</span>
+                            @endif
+                        </dd>
                     </div>
 
                     <div class="flex items-start justify-between gap-4 py-2.5">

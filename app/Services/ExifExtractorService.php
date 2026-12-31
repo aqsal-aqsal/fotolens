@@ -28,13 +28,16 @@ class ExifExtractorService
         'dalle',
         'firefly',
         'imagen',
+        'synthid',
         'leonardo',
         'flux',
         'invokeai',
+        'chatgpt',
+        'sora',
     ];
 
     /**
-     * Extract normalized EXIF and embedded metadata safely from an image file.
+     * Extract normalized EXIF, C2PA Content Credentials, and IPTC AI provenance safely.
      *
      * @return array{
      *     has_exif: bool,
@@ -50,6 +53,8 @@ class ExifExtractorService
      *     focal_length: string|null,
      *     color_space: string|null,
      *     has_gps: bool,
+     *     c2pa_detected: bool,
+     *     ai_metadata_tag: string|null,
      *     embedded_ai_hint: string|null
      * }
      */
@@ -69,6 +74,8 @@ class ExifExtractorService
             'focal_length' => null,
             'color_space' => null,
             'has_gps' => false,
+            'c2pa_detected' => false,
+            'ai_metadata_tag' => null,
             'embedded_ai_hint' => null,
         ];
 
@@ -76,7 +83,11 @@ class ExifExtractorService
             return $default;
         }
 
-        $embeddedHint = $this->detectEmbeddedTextSignature($filePath);
+        $provenance = $this->detectBinaryProvenanceAndSignatures($filePath);
+        $embeddedHint = $provenance['embedded_hint'];
+        $default['c2pa_detected'] = $provenance['c2pa_detected'];
+        $default['ai_metadata_tag'] = $provenance['ai_metadata_tag'];
+
         $rawExif = $this->readExifSafely($filePath, $mimeType);
 
         if ($rawExif === null) {
@@ -84,6 +95,10 @@ class ExifExtractorService
                 $default['software'] = $embeddedHint;
                 $default['software_suspicious'] = true;
                 $default['embedded_ai_hint'] = $embeddedHint;
+            } elseif ($provenance['ai_metadata_tag'] !== null) {
+                $default['software_suspicious'] = str_contains(strtolower($provenance['ai_metadata_tag']), 'algorithmic')
+                    || str_contains(strtolower($provenance['ai_metadata_tag']), 'ai');
+                $default['embedded_ai_hint'] = $provenance['ai_metadata_tag'];
             }
 
             return $default;
@@ -119,13 +134,20 @@ class ExifExtractorService
             || $exposureTime !== null
             || $iso !== null;
 
+        $isAiProvenance = $provenance['ai_metadata_tag'] !== null
+            && (
+                str_contains(strtolower($provenance['ai_metadata_tag']), 'algorithmic')
+                || str_contains(strtolower($provenance['ai_metadata_tag']), 'ai')
+                || str_contains(strtolower($provenance['ai_metadata_tag']), 'synthid')
+            );
+
         return [
             'has_exif' => $hasMeaningfulExif,
             'camera_make' => $cameraMake,
             'camera_model' => $cameraModel,
             'lens_model' => $lensModel,
             'software' => $software,
-            'software_suspicious' => $this->isSuspiciousSoftware($software) || $embeddedHint !== null,
+            'software_suspicious' => $this->isSuspiciousSoftware($software) || $embeddedHint !== null || $isAiProvenance,
             'captured_at' => $capturedAt,
             'exposure_time' => $exposureTime,
             'aperture' => $aperture,
@@ -133,12 +155,14 @@ class ExifExtractorService
             'focal_length' => $focalLength,
             'color_space' => $colorSpace,
             'has_gps' => $hasGps,
-            'embedded_ai_hint' => $embeddedHint,
+            'c2pa_detected' => $provenance['c2pa_detected'],
+            'ai_metadata_tag' => $provenance['ai_metadata_tag'],
+            'embedded_ai_hint' => $embeddedHint ?? $provenance['ai_metadata_tag'],
         ];
     }
 
     /**
-     * Format EXIF metadata as a concise summary for the Gemini prompt.
+     * Format EXIF & C2PA metadata as a sanitized summary for the Gemini prompt.
      *
      * @param  array<string, mixed>  $exifData
      * @param  array{original_filename?: string, mime_type?: string, image_width?: int|null, image_height?: int|null, file_size?: int}  $fileMeta
@@ -160,7 +184,20 @@ class ExifExtractorService
             $lines[] = sprintf('- Dimensi: %dx%d piksel', $fileMeta['image_width'], $fileMeta['image_height']);
         }
 
-        if (empty($exifData['has_exif']) && empty($exifData['embedded_ai_hint'])) {
+        if (! empty($exifData['c2pa_detected'])) {
+            $lines[] = '- Manifest C2PA / Content Credentials: TERDETEKSI di dalam struktur biner file.';
+        }
+
+        if (! empty($exifData['ai_metadata_tag'])) {
+            $lines[] = '- Penanda Provenans IPTC / C2PA: '.$exifData['ai_metadata_tag'];
+        }
+
+        if (
+            empty($exifData['has_exif'])
+            && empty($exifData['embedded_ai_hint'])
+            && empty($exifData['c2pa_detected'])
+            && empty($exifData['ai_metadata_tag'])
+        ) {
             $lines[] = '- Status EXIF: Tidak ditemukan metadata EXIF kamera (umum terjadi pada gambar hasil unduhan media sosial, tangkapan layar, ekspor web, atau hasil generator AI).';
 
             return implode("\n", $lines);
@@ -221,37 +258,87 @@ class ExifExtractorService
     }
 
     /**
-     * Scan first 64 KB for XMP/PNG text chunk markers from AI generators or editing apps.
+     * Scan header (128 KB) and tail (64 KB) binary windows for C2PA JUMBF boxes,
+     * IPTC DigitalSourceType URIs, XMP markers, and PNG/WebP AI generator chunks.
+     *
+     * @return array{c2pa_detected: bool, ai_metadata_tag: string|null, embedded_hint: string|null}
      */
-    private function detectEmbeddedTextSignature(string $filePath): ?string
+    private function detectBinaryProvenanceAndSignatures(string $filePath): array
     {
         $handle = @fopen($filePath, 'rb');
         if ($handle === false) {
-            return null;
+            return [
+                'c2pa_detected' => false,
+                'ai_metadata_tag' => null,
+                'embedded_hint' => null,
+            ];
         }
 
-        $headerChunk = (string) fread($handle, 65536);
+        $fileSize = (int) @filesize($filePath);
+        $headChunk = (string) fread($handle, 131072);
+        $tailChunk = '';
+
+        if ($fileSize > 131072) {
+            $seekOffset = max(131072, $fileSize - 65536);
+            if (@fseek($handle, $seekOffset) === 0) {
+                $tailChunk = (string) fread($handle, 65536);
+            }
+        }
+
         fclose($handle);
 
-        $signatures = [
+        $window = $headChunk."\n".$tailChunk;
+
+        $c2paDetected = preg_match('/(c2pa\.(assertions|claim|signature|ingredient)|urn:c2pa:|jumb.{0,32}c2pa|caBX)/is', $window) === 1;
+
+        $iptcPatterns = [
+            'IPTC: Composite AI Generatif (Generative Fill / Inpainting)' => '/compositeWithTrainedAlgorithmicMedia/i',
+            'IPTC: Trained Algorithmic Media (AI Generatif)' => '/trainedAlgorithmicMedia/i',
+            'IPTC: Algorithmic Media' => '/digitalsourcetype\/algorithmicMedia/i',
+            'IPTC: Digital Capture (Tangkapan Kamera)' => '/digitalsourcetype\/digitalCapture/i',
+            'Google SynthID / Imagen Provenance' => '/(SynthID|Google\s+Imagen|Made\s+with\s+Google\s+AI)/i',
+            'C2PA OpenAI / ChatGPT Image' => '/(ChatGPT|GPT-4o|DALL[·-]E)\s*(Image|C2PA)?/i',
+        ];
+
+        $aiMetadataTag = null;
+        foreach ($iptcPatterns as $tagLabel => $pattern) {
+            if (preg_match($pattern, $window) === 1) {
+                $aiMetadataTag = $tagLabel;
+                break;
+            }
+        }
+
+        if ($aiMetadataTag === null && $c2paDetected) {
+            $aiMetadataTag = 'Manifest C2PA Content Credentials Terdeteksi';
+        }
+
+        $softwareSignatures = [
             'Adobe Photoshop' => '/Adobe Photoshop\s*[0-9A-Za-z.\s()]*/i',
             'Adobe Lightroom' => '/Adobe Photoshop Lightroom\s*[0-9A-Za-z.\s()]*/i',
-            'Adobe Firefly' => '/Adobe Firefly/i',
+            'Adobe Firefly' => '/Adobe Firefly[0-9A-Za-z.\s]*/i',
             'ComfyUI Workflow' => '/ComfyUI/i',
             'Stable Diffusion Parameters' => '/Steps:\s*\d+,\s*Sampler:/i',
+            'Black Forest Labs Flux' => '/(FLUX\.1|Black Forest Labs)/i',
             'Midjourney' => '/Midjourney/i',
             'DALL-E / C2PA OpenAI' => '/(DALL[·-]E|OpenAI)/i',
+            'InvokeAI' => '/InvokeAI/i',
             'GIMP' => '/GIMP\s*[0-9.]*/i',
             'Canva' => '/Canva/i',
         ];
 
-        foreach ($signatures as $label => $pattern) {
-            if (preg_match($pattern, $headerChunk, $matches) === 1) {
-                return $this->cleanString($matches[0]) ?? $label;
+        $embeddedHint = null;
+        foreach ($softwareSignatures as $label => $pattern) {
+            if (preg_match($pattern, $window, $matches) === 1) {
+                $embeddedHint = $this->cleanString($matches[0]) ?? $label;
+                break;
             }
         }
 
-        return null;
+        return [
+            'c2pa_detected' => $c2paDetected,
+            'ai_metadata_tag' => $aiMetadataTag,
+            'embedded_hint' => $embeddedHint,
+        ];
     }
 
     private function isSuspiciousSoftware(?string $software): bool

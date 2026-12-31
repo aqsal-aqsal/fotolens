@@ -24,13 +24,18 @@ class ImageUploadService
         'image/webp' => 'webp',
     ];
 
+    public function __construct(
+        private readonly ElaGeneratorService $elaGeneratorService,
+    ) {}
+
     /**
      * Validate binary headers, preserve original bytes in memory for forensic analysis,
-     * and store a GD-reencoded copy stripped of GPS metadata and polyglot payloads.
+     * generate an ELA heatmap, and store a GD-reencoded copy stripped of GPS/polyglot data.
      *
      * @return array{
      *     original_filename: string,
      *     image_path: string,
+     *     ela_image_path: string|null,
      *     full_path: string,
      *     exif_source_path: string,
      *     mime_type: string,
@@ -83,7 +88,8 @@ class ImageUploadService
         $sanitizedBytes = $this->reencodeCleanImage($rawBytes, $detectedMime);
         $extension = self::ALLOWED_MIME_EXTENSIONS[$detectedMime];
         $directory = 'scans/'.now()->format('Y/m');
-        $filename = Str::uuid()->toString().'.'.$extension;
+        $uuid = Str::uuid()->toString();
+        $filename = $uuid.'.'.$extension;
         $storedPath = $directory.'/'.$filename;
 
         $written = Storage::disk('public')->put($storedPath, $sanitizedBytes);
@@ -92,9 +98,22 @@ class ImageUploadService
             throw new RuntimeException('Gagal menyimpan file gambar ke penyimpanan lokal.');
         }
 
+        $elaStoredPath = null;
+
+        try {
+            $elaResult = $this->elaGeneratorService->generate($rawBytes);
+            $candidateElaPath = $directory.'/'.$uuid.'-ela.webp';
+            if (Storage::disk('public')->put($candidateElaPath, $elaResult['ela_bytes'])) {
+                $elaStoredPath = $candidateElaPath;
+            }
+        } catch (\Throwable) {
+            $elaStoredPath = null;
+        }
+
         return [
             'original_filename' => $this->sanitizeOriginalFilename($file->getClientOriginalName(), $extension),
             'image_path' => $storedPath,
+            'ela_image_path' => $elaStoredPath,
             'full_path' => Storage::disk('public')->path($storedPath),
             'exif_source_path' => $realPath,
             'mime_type' => $detectedMime,

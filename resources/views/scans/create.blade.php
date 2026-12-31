@@ -3,7 +3,7 @@
 @section('title', 'FotoLens | Upload & Analisis Forensik Foto')
 
 @section('content')
-    <section class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+    <section id="workbench-upload-section" class="no-print grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
         {{-- Left Column: Asymmetric Editorial & Protocol Ledger --}}
         <div class="enter-rise lg:col-span-5 lg:pt-2">
             <p class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--accent)]">
@@ -202,8 +202,174 @@
         </div>
     </section>
 
+    {{-- Inline Single-Screen Forensic Result Dossier (Rendered Instantly via Fetch JSON) --}}
+    <section
+        id="inline-result-section"
+        class="mt-12 hidden border-t-2 border-[var(--text-primary)] pt-10"
+        aria-live="polite"
+        aria-labelledby="inline-verdict-heading"
+    >
+        <div class="no-print mb-6 flex flex-col gap-3 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                <span class="rounded-md bg-[var(--accent)]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
+                    HASIL INSPEKSI LANGSUNG
+                </span>
+                <span class="font-mono text-[var(--border-strong)]">/</span>
+                <span id="inline-report-code" class="font-mono font-semibold text-[var(--text-primary)] tabular-nums"></span>
+                <span id="inline-cache-badge" class="hidden rounded-md border border-emerald-700/30 bg-emerald-600/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200">
+                    CACHE SHA-256 INSTAN
+                </span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    id="inline-copy-link-btn"
+                    data-copy-url=""
+                    class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.985]"
+                >
+                    <x-icon name="link" class="h-3.5 w-3.5" />
+                    <span data-copy-label>Salin Tautan</span>
+                </button>
+
+                <button
+                    type="button"
+                    data-print-report
+                    class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.985]"
+                >
+                    <x-icon name="printer" class="h-3.5 w-3.5" />
+                    <span>Cetak / PDF</span>
+                </button>
+
+                <a
+                    id="inline-permalink-anchor"
+                    href="#"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                >
+                    <span>Halaman Laporan</span>
+                    <x-icon name="arrow-up-right" class="h-3.5 w-3.5" />
+                </a>
+
+                <button
+                    type="button"
+                    id="inline-scan-another-btn"
+                    class="inline-flex items-center gap-1.5 rounded-md bg-[var(--accent)] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)] active:scale-[0.985]"
+                >
+                    <x-icon name="plus" class="h-3.5 w-3.5" />
+                    <span>Foto Lain</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="inline-verdict-panel" class="mb-8 rounded-lg border border-[var(--border-hairline)] border-l-4 bg-[var(--bg-surface)] p-5 sm:p-7">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-center">
+                <div class="lg:col-span-7">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <span id="inline-verdict-badge" class="inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold"></span>
+                        <span id="inline-verdict-code" class="font-mono text-xs text-[var(--text-muted)]"></span>
+                    </div>
+                    <h2 id="inline-verdict-heading" class="mt-3 font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl"></h2>
+                    <p id="inline-verdict-summary" class="mt-2 max-w-[62ch] text-sm leading-relaxed text-[var(--text-secondary)]"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
+                    <div>
+                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Sintesis AI</p>
+                        <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
+                            <span id="inline-ai-score">0</span><span class="text-lg text-[var(--text-muted)]">%</span>
+                        </p>
+                        <svg class="mt-2.5 h-1.5 w-full overflow-hidden rounded-xs" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+                            <rect width="100" height="4" class="fill-[var(--bg-subtle)]" />
+                            <rect id="inline-ai-bar" width="0" height="4" class="fill-emerald-600" />
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Editan Manual</p>
+                        <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
+                            <span id="inline-edit-score">0</span><span class="text-lg text-[var(--text-muted)]">%</span>
+                        </p>
+                        <svg class="mt-2.5 h-1.5 w-full overflow-hidden rounded-xs" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+                            <rect width="100" height="4" class="fill-[var(--bg-subtle)]" />
+                            <rect id="inline-edit-bar" width="0" height="4" class="fill-emerald-600" />
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start">
+            <aside class="space-y-6 lg:col-span-5">
+                <div id="inline-specimen-card" class="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4 py-3">
+                        <div class="min-w-0">
+                            <p id="inline-filename" class="truncate text-xs font-semibold text-[var(--text-primary)]"></p>
+                            <p id="inline-filemeta" class="font-mono text-[11px] text-[var(--text-muted)] tabular-nums"></p>
+                        </div>
+                        <div class="no-print flex items-center gap-1.5">
+                            <div id="inline-ela-toggle-mount" class="flex items-center gap-1"></div>
+                            <button
+                                type="button"
+                                data-toggle-loupe
+                                data-loupe-scope="inline-specimen-stage"
+                                aria-pressed="false"
+                                class="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                            >
+                                <x-icon name="magnifying-glass" class="h-3 w-3" />
+                                <span>Loupe 3x</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="inline-specimen-stage" class="specimen-stage relative flex max-h-[460px] items-center justify-center overflow-hidden p-4" data-backdrop="grid" data-loupe-container>
+                        <img id="inline-result-image" src="" alt="Spesimen hasil analisis" class="max-h-[420px] w-auto rounded-sm object-contain" data-loupe-target>
+                        <canvas class="pointer-events-none absolute inset-0 hidden h-full w-full" data-loupe-canvas></canvas>
+                    </div>
+                    <div id="inline-ela-caption" class="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-4 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                        <span class="font-mono font-semibold text-[var(--accent)]">ELA 18x (JPEG Q90):</span>
+                        Perbedaan kecerahan tajam pada objek tertentu menandakan ketidakselarasan residu kompresi piksel.
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2">
+                        <h3 class="font-display text-sm font-bold text-[var(--text-primary)]">Metadata EXIF &amp; Jejak Biner</h3>
+                        <span id="inline-exif-flag" class="font-mono text-[11px] font-medium text-[var(--text-muted)]"></span>
+                    </div>
+                    <dl id="inline-exif-list" class="divide-y divide-[var(--border-hairline)] text-xs"></dl>
+                </div>
+            </aside>
+
+            <div class="space-y-8 lg:col-span-7">
+                <div>
+                    <div class="border-b border-[var(--border-strong)] pb-2">
+                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Evaluasi Empat Dimensi Rubrik Forensik</h3>
+                    </div>
+                    <div id="inline-rubrics-grid" class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2"></div>
+                </div>
+
+                <div>
+                    <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2">
+                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Temuan Anomali Spesifik</h3>
+                        <span id="inline-anomaly-count" class="font-mono text-xs text-[var(--text-muted)] tabular-nums"></span>
+                    </div>
+                    <div id="inline-anomalies-body" class="mt-3"></div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-5 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-2">
+                    <div>
+                        <h4 class="font-display text-xs font-bold text-[var(--text-primary)]">Catatan Kepercayaan</h4>
+                        <p id="inline-confidence-note" class="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]"></p>
+                    </div>
+                    <div class="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                        <p class="font-display font-bold text-[var(--text-primary)]">Disclaimer Forensik</p>
+                        <p class="mt-1">Skor merupakan estimasi indikasi probabilistik berbasis sinyal piksel dan metadata, bukan pembuktian hukum mutlak.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
     {{-- Architectural Classification Reference (Hairline Grid, Zero Floating Cards) --}}
-    <section class="enter-rise enter-delay-2 mt-14 border-t border-[var(--border-hairline)] pt-8" aria-labelledby="verdict-scale-heading">
+    <section class="no-print enter-rise enter-delay-2 mt-14 border-t border-[var(--border-hairline)] pt-8" aria-labelledby="verdict-scale-heading">
         <h2 id="verdict-scale-heading" class="font-display text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
             Taksonomi Kesimpulan Pemeriksaan
         </h2>
@@ -246,7 +412,7 @@
 
     {{-- Contact-Sheet Filmstrip for Recent Scans --}}
     @if ($recentScans->isNotEmpty())
-        <section class="mt-14 border-t border-[var(--border-hairline)] pt-10" aria-labelledby="recent-scans-heading">
+        <section class="no-print mt-14 border-t border-[var(--border-hairline)] pt-10" aria-labelledby="recent-scans-heading">
             <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                 <div>
                     <h2 id="recent-scans-heading" class="font-display text-lg font-bold tracking-[-0.02em] text-[var(--text-primary)]">

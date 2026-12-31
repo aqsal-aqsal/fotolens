@@ -14,6 +14,7 @@ use Illuminate\Support\Str;
     'public_id',
     'original_filename',
     'image_path',
+    'ela_image_path',
     'mime_type',
     'file_size',
     'image_width',
@@ -70,6 +71,15 @@ class ImageScan extends Model
     public function imageUrl(): string
     {
         return Storage::disk('public')->url($this->image_path);
+    }
+
+    public function elaImageUrl(): ?string
+    {
+        if (! is_string($this->ela_image_path) || $this->ela_image_path === '') {
+            return null;
+        }
+
+        return Storage::disk('public')->url($this->ela_image_path);
     }
 
     public function formattedFileSize(): string
