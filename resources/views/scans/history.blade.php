@@ -5,11 +5,15 @@
 @section('content')
     <div class="enter-rise mb-8 flex flex-col gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
+            <div class="mb-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
+                <x-icon name="lock" class="h-3.5 w-3.5 text-[var(--accent)]" />
+                <span>Arsip Privat Sesi Browser &middot; Retensi {{ $retentionHours ?? 72 }} Jam</span>
+            </div>
             <h1 class="font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
                 Arsip Pemeriksaan Citra
             </h1>
             <p class="mt-1.5 max-w-[60ch] text-sm text-[var(--text-secondary)]">
-                Buku catatan seluruh spesimen foto yang telah diuji beserta skor estimasi sintesis AI, manipulasi editan, dan klasifikasi statusnya.
+                Daftar laporan forensik yang dipindai dari sesi browser ini. Pengunjung perangkat lain tidak dapat melihat daftar ini kecuali Anda membagikan tautan laporan ULID secara langsung.
             </p>
         </div>
 
@@ -162,13 +166,28 @@
                                 </span>
                             </td>
                             <td class="whitespace-nowrap px-5 py-3.5 text-right">
-                                <a
-                                    href="{{ route('scans.show', $scan) }}"
-                                    class="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
-                                >
-                                    <span>Buka</span>
-                                    <x-icon name="arrow-right" class="h-3 w-3" />
-                                </a>
+                                <div class="inline-flex items-center justify-end gap-1.5">
+                                    <a
+                                        href="{{ route('scans.show', $scan) }}"
+                                        class="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                                    >
+                                        <span>Buka</span>
+                                        <x-icon name="arrow-right" class="h-3 w-3" />
+                                    </a>
+
+                                    <form method="POST" action="{{ route('scans.destroy', $scan) }}" class="inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button
+                                            type="submit"
+                                            title="Hapus laporan dan berkas citra"
+                                            aria-label="Hapus laporan {{ $scan->original_filename }}"
+                                            class="inline-flex items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-1.5 text-[var(--text-muted)] transition hover:border-rose-600/50 hover:bg-rose-600/10 hover:text-rose-700 dark:hover:text-rose-300"
+                                        >
+                                            <x-icon name="trash" class="h-3.5 w-3.5" />
+                                        </button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
                     @endforeach

@@ -45,4 +45,10 @@ return [
         'retry_delay_ms' => (int) env('GEMINI_RETRY_DELAY_MS', 650),
     ],
 
+    'forensic_storage' => [
+        'retention_hours' => max(1, (int) env('FORENSIC_RETENTION_HOURS', 72)),
+        'max_stored_scans' => max(10, (int) env('FORENSIC_MAX_STORED_SCANS', 200)),
+        'display_max_dimension' => max(320, (int) env('FORENSIC_DISPLAY_MAX_DIMENSION', 1280)),
+    ],
+
 ];

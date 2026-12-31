@@ -416,10 +416,10 @@
             <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                 <div>
                     <h2 id="recent-scans-heading" class="font-display text-lg font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                        Arsip Pemeriksaan Terakhir
+                        Arsip Sesi Browser Anda
                     </h2>
                     <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                        Empat spesimen terbaru yang telah dipindai dan dicatat pada basis data
+                        Hanya terlihat di perangkat ini dan dibersihkan otomatis setelah {{ config('services.forensic_storage.retention_hours', 72) }} jam
                     </p>
                 </div>
                 <a

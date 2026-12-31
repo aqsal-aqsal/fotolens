@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\ScanVerdict;
 use App\Models\ImageScan;
+use App\Services\VaultSessionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\UploadedFile;
@@ -201,19 +202,25 @@ class ImageScanFeatureTest extends TestCase
 
     public function test_history_page_lists_scans_and_filters_by_verdict(): void
     {
+        $vaultToken = str_repeat('a', 64);
+        $ownerHash = VaultSessionService::hashToken($vaultToken);
+
         ImageScan::factory()->authentic()->create([
+            'owner_token_hash' => $ownerHash,
             'original_filename' => 'kamera-asli.jpg',
         ]);
         ImageScan::factory()->aiGenerated()->create([
+            'owner_token_hash' => $ownerHash,
             'original_filename' => 'sintetis-ai.png',
         ]);
 
-        $allResponse = $this->get('/history');
+        $allResponse = $this->withCookie(VaultSessionService::COOKIE_NAME, $vaultToken)->get('/history');
         $allResponse->assertOk();
         $allResponse->assertSee('kamera-asli.jpg');
         $allResponse->assertSee('sintetis-ai.png');
 
-        $filteredResponse = $this->get('/history?verdict=LIKELY_AI_GENERATED');
+        $filteredResponse = $this->withCookie(VaultSessionService::COOKIE_NAME, $vaultToken)
+            ->get('/history?verdict=LIKELY_AI_GENERATED');
         $filteredResponse->assertOk();
         $filteredResponse->assertSee('sintetis-ai.png');
         $filteredResponse->assertDontSee('kamera-asli.jpg');

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ImageScan;
 use finfo;
 use GdImage;
 use Illuminate\Http\UploadedFile;
@@ -14,7 +15,7 @@ class ImageUploadService
     private const MAX_TOTAL_PIXELS = 36_000_000;
 
     /**
-     * Allowed binary MIME types mapped strictly to safe storage extensions.
+     * Allowed binary MIME types mapped strictly to safe filename extensions.
      *
      * @var array<string, string>
      */
@@ -30,7 +31,7 @@ class ImageUploadService
 
     /**
      * Validate binary headers, preserve original bytes in memory for forensic analysis,
-     * generate an ELA heatmap, and store a GD-reencoded copy stripped of GPS/polyglot data.
+     * generate an ELA heatmap, and store a compact GD-reencoded WebP preview stripped of GPS/polyglot data.
      *
      * @return array{
      *     original_filename: string,
@@ -85,14 +86,13 @@ class ImageUploadService
             throw new RuntimeException('Gagal membaca byte asli dari file gambar yang diunggah.');
         }
 
-        $sanitizedBytes = $this->reencodeCleanImage($rawBytes, $detectedMime);
-        $extension = self::ALLOWED_MIME_EXTENSIONS[$detectedMime];
+        $sanitizedWebpBytes = $this->reencodeCompactWebp($rawBytes);
+        $originalExtension = self::ALLOWED_MIME_EXTENSIONS[$detectedMime];
         $directory = 'scans/'.now()->format('Y/m');
         $uuid = Str::uuid()->toString();
-        $filename = $uuid.'.'.$extension;
-        $storedPath = $directory.'/'.$filename;
+        $storedPath = $directory.'/'.$uuid.'.webp';
 
-        $written = Storage::disk('public')->put($storedPath, $sanitizedBytes);
+        $written = Storage::disk('public')->put($storedPath, $sanitizedWebpBytes);
 
         if (! $written) {
             throw new RuntimeException('Gagal menyimpan file gambar ke penyimpanan lokal.');
@@ -111,7 +111,7 @@ class ImageUploadService
         }
 
         return [
-            'original_filename' => $this->sanitizeOriginalFilename($file->getClientOriginalName(), $extension),
+            'original_filename' => $this->sanitizeOriginalFilename($file->getClientOriginalName(), $originalExtension),
             'image_path' => $storedPath,
             'ela_image_path' => $elaStoredPath,
             'full_path' => Storage::disk('public')->path($storedPath),
@@ -125,6 +125,40 @@ class ImageUploadService
         ];
     }
 
+    /**
+     * Duplicate stored WebP assets for an isolated cross-session SHA-256 cache hit.
+     *
+     * @return array{image_path: string, ela_image_path: string|null, original_filename: string}
+     */
+    public function duplicateAssetsForSession(ImageScan $sourceScan, ?string $clientOriginalName): array
+    {
+        $disk = Storage::disk('public');
+        $directory = 'scans/'.now()->format('Y/m');
+        $uuid = Str::uuid()->toString();
+        $sourceExt = pathinfo($sourceScan->image_path, PATHINFO_EXTENSION) ?: 'webp';
+        $newImagePath = $directory.'/'.$uuid.'.'.$sourceExt;
+
+        if (! $disk->copy($sourceScan->image_path, $newImagePath)) {
+            throw new RuntimeException('Gagal menyalin aset pratinjau dari cache.');
+        }
+
+        $newElaPath = null;
+        if (is_string($sourceScan->ela_image_path) && $sourceScan->ela_image_path !== '' && $disk->exists($sourceScan->ela_image_path)) {
+            $candidateEla = $directory.'/'.$uuid.'-ela.webp';
+            if ($disk->copy($sourceScan->ela_image_path, $candidateEla)) {
+                $newElaPath = $candidateEla;
+            }
+        }
+
+        $fallbackExt = self::ALLOWED_MIME_EXTENSIONS[$sourceScan->mime_type] ?? 'jpg';
+
+        return [
+            'image_path' => $newImagePath,
+            'ela_image_path' => $newElaPath,
+            'original_filename' => $this->sanitizeOriginalFilename($clientOriginalName, $fallbackExt),
+        ];
+    }
+
     public function delete(?string $imagePath): void
     {
         if ($imagePath && Storage::disk('public')->exists($imagePath)) {
@@ -133,49 +167,109 @@ class ImageUploadService
     }
 
     /**
-     * Re-encode pixel buffer via GD to strip private GPS/EXIF tags and neutralize polyglot payloads.
+     * Prune scans older than configured retention hours and enforce max stored scan cap.
      */
-    private function reencodeCleanImage(string $rawBytes, string $mimeType): string
+    public function pruneExpiredAndOverflowScans(?int $overrideRetentionHours = null): int
     {
-        $gdImage = @imagecreatefromstring($rawBytes);
+        $retentionHours = $overrideRetentionHours ?? max(1, (int) config('services.forensic_storage.retention_hours', 72));
+        $maxStoredScans = max(10, (int) config('services.forensic_storage.max_stored_scans', 200));
+        $deletedCount = 0;
 
-        if (! $gdImage instanceof GdImage) {
+        $cutoff = now()->subHours($retentionHours);
+
+        ImageScan::query()
+            ->where('created_at', '<', $cutoff)
+            ->orderBy('id')
+            ->chunkById(50, function ($expiredScans) use (&$deletedCount): void {
+                foreach ($expiredScans as $scan) {
+                    $scan->deleteStoredFiles();
+                    $scan->delete();
+                    $deletedCount++;
+                }
+            });
+
+        $remainingCount = ImageScan::query()->count();
+        if ($remainingCount > $maxStoredScans) {
+            $overflow = $remainingCount - $maxStoredScans;
+            $oldestOverflow = ImageScan::query()
+                ->oldest('id')
+                ->limit($overflow)
+                ->get();
+
+            foreach ($oldestOverflow as $scan) {
+                $scan->deleteStoredFiles();
+                $scan->delete();
+                $deletedCount++;
+            }
+        }
+
+        return $deletedCount;
+    }
+
+    /**
+     * Downscale oversized images proportionally and encode as clean WebP (strips GPS/EXIF & polyglots).
+     */
+    private function reencodeCompactWebp(string $rawBytes): string
+    {
+        $sourceGd = @imagecreatefromstring($rawBytes);
+
+        if (! $sourceGd instanceof GdImage) {
             throw new RuntimeException('Gagal mendekode buffer piksel gambar.');
+        }
+
+        $srcWidth = imagesx($sourceGd);
+        $srcHeight = imagesy($sourceGd);
+        $maxDim = max(320, (int) config('services.forensic_storage.display_max_dimension', 1280));
+        $longestSide = max($srcWidth, $srcHeight);
+
+        if ($longestSide > $maxDim) {
+            $ratio = $maxDim / $longestSide;
+            $dstWidth = max(1, (int) round($srcWidth * $ratio));
+            $dstHeight = max(1, (int) round($srcHeight * $ratio));
+
+            $targetGd = imagecreatetruecolor($dstWidth, $dstHeight);
+            if (! $targetGd instanceof GdImage) {
+                unset($sourceGd);
+
+                throw new RuntimeException('Gagal mengalokasikan kanvas kompresi pratinjau.');
+            }
+
+            imagealphablending($targetGd, false);
+            imagesavealpha($targetGd, true);
+            $transparent = imagecolorallocatealpha($targetGd, 0, 0, 0, 127);
+            imagefill($targetGd, 0, 0, (int) $transparent);
+            imagecopyresampled($targetGd, $sourceGd, 0, 0, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight);
+            unset($sourceGd);
+            $workingGd = $targetGd;
+        } else {
+            imagepalettetotruecolor($sourceGd);
+            imagealphablending($sourceGd, false);
+            imagesavealpha($sourceGd, true);
+            $workingGd = $sourceGd;
         }
 
         ob_start();
 
         try {
-            if ($mimeType === 'image/png') {
-                imagealphablending($gdImage, false);
-                imagesavealpha($gdImage, true);
-                $encoded = imagepng($gdImage, null, 6);
-            } elseif ($mimeType === 'image/webp') {
-                imagealphablending($gdImage, false);
-                imagesavealpha($gdImage, true);
-                $encoded = imagewebp($gdImage, null, 88);
-            } else {
-                $encoded = imagejpeg($gdImage, null, 90);
-            }
-
+            $encoded = imagewebp($workingGd, null, 84);
             $cleanBytes = (string) ob_get_clean();
         } catch (\Throwable $exception) {
             ob_end_clean();
-            unset($gdImage);
+            unset($workingGd);
 
-            throw new RuntimeException('Gagal menyusun ulang citra aman.', 0, $exception);
+            throw new RuntimeException('Gagal menyusun ulang citra WebP aman.', 0, $exception);
         }
 
-        unset($gdImage);
+        unset($workingGd);
 
         if (! $encoded || $cleanBytes === '') {
-            throw new RuntimeException('Hasil re-encode citra kosong.');
+            throw new RuntimeException('Hasil re-encode citra WebP kosong.');
         }
 
         return $cleanBytes;
     }
 
-    private function sanitizeOriginalFilename(?string $clientName, string $fallbackExtension): string
+    public function sanitizeOriginalFilename(?string $clientName, string $fallbackExtension): string
     {
         $base = basename(str_replace('\\', '/', (string) $clientName));
         $cleaned = preg_replace('/[\x00-\x1F\x7F<>"\'`\\\\\/]+/u', '', $base) ?? '';

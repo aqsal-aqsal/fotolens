@@ -91,6 +91,13 @@
             <path d="M12 3 4 6v6c0 5 3.4 8.4 8 9.8 4.6-1.4 8-4.8 8-9.8V6l-8-3Z" />
             <path d="m9 12.2 2.1 2.1 4.1-4.3" />
             @break
+        @case('trash')
+            <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m5 5v5m4-5v5" />
+            @break
+        @case('lock')
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            @break
         @default
             <rect x="4" y="4" width="10" height="10" rx="1.5" />
             <path d="M14 10h4.5a1.5 1.5 0 0 1 1.5 1.5v7a1.5 1.5 0 0 1-1.5 1.5h-7a1.5 1.5 0 0 1-1.5-1.5V14" />
