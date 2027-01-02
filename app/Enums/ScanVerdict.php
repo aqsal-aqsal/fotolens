@@ -52,33 +52,36 @@ enum ScanVerdict: string
         };
     }
 
+    /**
+     * Muted spot-pastel pill badges per Utilitarian Minimalist specification.
+     */
     public function badgeClasses(): string
     {
         return match ($this) {
-            self::LikelyAuthentic => 'border-emerald-700/30 bg-emerald-600/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200',
-            self::LikelyEdited => 'border-amber-700/35 bg-amber-500/12 text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200',
-            self::LikelyAiGenerated => 'border-rose-700/35 bg-rose-600/10 text-rose-900 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200',
-            self::Inconclusive => 'border-zinc-500/35 bg-zinc-500/10 text-zinc-800 dark:border-zinc-400/30 dark:bg-zinc-400/15 dark:text-zinc-200',
+            self::LikelyAuthentic => 'border-[#d5e4d3] bg-[#edf3ec] text-[#2b5930] dark:border-[#2d4230] dark:bg-[#1d2a1f] dark:text-[#a7d4ac]',
+            self::LikelyEdited => 'border-[#efe0b4] bg-[#fbf3db] text-[#7d5300] dark:border-[#45391e] dark:bg-[#2b2414] dark:text-[#ebd08c]',
+            self::LikelyAiGenerated => 'border-[#f3cfd1] bg-[#fdebec] text-[#932927] dark:border-[#472729] dark:bg-[#2c191a] dark:text-[#f2a7a9]',
+            self::Inconclusive => 'border-[#dfddd6] bg-[#efece6] text-[#4f4e49] dark:border-[#383833] dark:bg-[#242421] dark:text-[#c2c0b8]',
         };
     }
 
     public function dotClasses(): string
     {
         return match ($this) {
-            self::LikelyAuthentic => 'bg-emerald-600 dark:bg-emerald-400',
-            self::LikelyEdited => 'bg-amber-600 dark:bg-amber-400',
-            self::LikelyAiGenerated => 'bg-rose-600 dark:bg-rose-400',
-            self::Inconclusive => 'bg-zinc-500 dark:bg-zinc-400',
+            self::LikelyAuthentic => 'bg-[#346538] dark:bg-[#8bc491]',
+            self::LikelyEdited => 'bg-[#956400] dark:bg-[#e0be6c]',
+            self::LikelyAiGenerated => 'bg-[#9f2f2d] dark:bg-[#e58e90]',
+            self::Inconclusive => 'bg-[#787774] dark:bg-[#a3a19a]',
         };
     }
 
     public function panelClasses(): string
     {
         return match ($this) {
-            self::LikelyAuthentic => 'border-l-4 border-l-emerald-600 dark:border-l-emerald-400',
-            self::LikelyEdited => 'border-l-4 border-l-amber-600 dark:border-l-amber-400',
-            self::LikelyAiGenerated => 'border-l-4 border-l-rose-600 dark:border-l-rose-400',
-            self::Inconclusive => 'border-l-4 border-l-zinc-500 dark:border-l-zinc-400',
+            self::LikelyAuthentic => 'border-[var(--border-hairline)]',
+            self::LikelyEdited => 'border-[var(--border-hairline)]',
+            self::LikelyAiGenerated => 'border-[var(--border-hairline)]',
+            self::Inconclusive => 'border-[var(--border-hairline)]',
         };
     }
 }

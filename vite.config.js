@@ -9,8 +9,8 @@ export default defineConfig({
             input: ['resources/css/app.css', 'resources/js/app.js'],
             refresh: true,
             fonts: [
-                bunny('Space Grotesk', {
-                    weights: [500, 600, 700],
+                bunny('Newsreader', {
+                    weights: [400, '400i', 500, 600],
                     optimizedFallbacks: false,
                 }),
                 bunny('Plus Jakarta Sans', {

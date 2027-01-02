@@ -4,20 +4,20 @@ const ALLOWED_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
 
 const VERDICT_STYLES = {
     LIKELY_AUTHENTIC: {
-        panel: 'border-l-emerald-600 dark:border-l-emerald-400',
-        badge: 'border-emerald-700/30 bg-emerald-600/10 text-emerald-900 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-200',
+        panel: 'border-[var(--border-hairline)]',
+        badge: 'border-[#d5e4d3] bg-[#edf3ec] text-[#2b5930] dark:border-[#2d4230] dark:bg-[#1d2a1f] dark:text-[#a7d4ac]',
     },
     LIKELY_EDITED: {
-        panel: 'border-l-amber-600 dark:border-l-amber-400',
-        badge: 'border-amber-700/35 bg-amber-500/12 text-amber-950 dark:border-amber-400/35 dark:bg-amber-500/15 dark:text-amber-200',
+        panel: 'border-[var(--border-hairline)]',
+        badge: 'border-[#efe0b4] bg-[#fbf3db] text-[#7d5300] dark:border-[#45391e] dark:bg-[#2b2414] dark:text-[#ebd08c]',
     },
     LIKELY_AI_GENERATED: {
-        panel: 'border-l-rose-600 dark:border-l-rose-400',
-        badge: 'border-rose-700/35 bg-rose-600/10 text-rose-900 dark:border-rose-400/35 dark:bg-rose-500/15 dark:text-rose-200',
+        panel: 'border-[var(--border-hairline)]',
+        badge: 'border-[#f3cfd1] bg-[#fdebec] text-[#932927] dark:border-[#472729] dark:bg-[#2c191a] dark:text-[#f2a7a9]',
     },
     INCONCLUSIVE: {
-        panel: 'border-l-zinc-500 dark:border-l-zinc-400',
-        badge: 'border-zinc-500/35 bg-zinc-500/10 text-zinc-800 dark:border-zinc-400/30 dark:bg-zinc-400/15 dark:text-zinc-200',
+        panel: 'border-[var(--border-hairline)]',
+        badge: 'border-[#dfddd6] bg-[#efece6] text-[#4f4e49] dark:border-[#383833] dark:bg-[#242421] dark:text-[#c2c0b8]',
     },
 };
 
@@ -108,10 +108,8 @@ function initSpecimenLayerAndLoupe() {
                     const active = item === btn;
                     item.setAttribute('aria-pressed', active ? 'true' : 'false');
                     item.className = active
-                        ? mode === 'ela'
-                            ? 'rounded-sm bg-[var(--accent)] px-2 py-0.5 text-white transition'
-                            : 'rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[var(--bg-surface)] transition'
-                        : 'rounded-sm px-2 py-0.5 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]';
+                        ? 'rounded-[3px] bg-[var(--text-primary)] px-2 py-0.5 text-[var(--bg-surface)] transition'
+                        : 'rounded-[3px] px-2 py-0.5 text-[var(--text-muted)] transition hover:text-[var(--text-primary)]';
                 });
             });
         });
@@ -233,19 +231,20 @@ function initSpecimenLayerAndLoupe() {
                 ctx.restore();
 
                 ctx.save();
-                ctx.strokeStyle = '#e05630';
+                ctx.strokeStyle = '#191918';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(cx, cy, radius, 0, Math.PI * 2);
                 ctx.stroke();
 
-                ctx.strokeStyle = 'rgba(224, 86, 48, 0.55)';
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
                 ctx.lineWidth = 1;
                 ctx.beginPath();
-                ctx.moveTo(cx - 10, cy);
-                ctx.lineTo(cx + 10, cy);
-                ctx.moveTo(cx, cy - 10);
-                ctx.lineTo(cx, cy + 10);
+                ctx.arc(cx, cy, radius - 1.5, 0, Math.PI * 2);
+                ctx.moveTo(cx - 9, cy);
+                ctx.lineTo(cx + 9, cy);
+                ctx.moveTo(cx, cy - 9);
+                ctx.lineTo(cx, cy + 9);
                 ctx.stroke();
                 ctx.restore();
             });
@@ -322,12 +321,12 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
 
     const verdictPanel = document.getElementById('inline-verdict-panel');
     if (verdictPanel) {
-        verdictPanel.className = `mb-8 rounded-lg border border-[var(--border-hairline)] border-l-4 bg-[var(--bg-surface)] p-5 sm:p-7 ${styleSet.panel}`;
+        verdictPanel.className = `mb-10 rounded-[10px] border bg-[var(--bg-surface)] p-6 sm:p-8 ${styleSet.panel}`;
     }
 
     const verdictBadge = document.getElementById('inline-verdict-badge');
     if (verdictBadge) {
-        verdictBadge.className = `inline-block rounded-md border px-2.5 py-0.5 text-xs font-semibold ${styleSet.badge}`;
+        verdictBadge.className = `inline-block rounded-full border px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-[0.05em] ${styleSet.badge}`;
         verdictBadge.textContent = scan.verdict_label || scan.verdict;
     }
 
@@ -359,10 +358,10 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
         aiBar.setAttribute(
             'class',
             aiScore >= 70
-                ? 'fill-rose-600 dark:fill-rose-400'
+                ? 'fill-[#9f2f2d] dark:fill-[#e58e90]'
                 : aiScore >= 35
-                  ? 'fill-amber-500'
-                  : 'fill-emerald-600 dark:fill-emerald-400',
+                  ? 'fill-[#956400] dark:fill-[#e0be6c]'
+                  : 'fill-[#346538] dark:fill-[#8bc491]',
         );
     }
 
@@ -376,10 +375,10 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
         editBar.setAttribute(
             'class',
             editScore >= 70
-                ? 'fill-amber-600 dark:fill-amber-400'
+                ? 'fill-[#956400] dark:fill-[#e0be6c]'
                 : editScore >= 35
-                  ? 'fill-amber-500'
-                  : 'fill-emerald-600 dark:fill-emerald-400',
+                  ? 'fill-[#b07b08] dark:fill-[#e0be6c]'
+                  : 'fill-[#346538] dark:fill-[#8bc491]',
         );
     }
 
@@ -430,7 +429,7 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
             elaBtn.addEventListener('click', () => {
                 resultImg.src = scan.ela_image_url;
                 inlineElaCaption?.classList.remove('hidden');
-                elaBtn.className = 'rounded-sm border border-[var(--border-hairline)] bg-[var(--accent)] px-2 py-0.5 text-[11px] font-medium text-white';
+                elaBtn.className = 'rounded-sm border border-[var(--border-hairline)] bg-[var(--text-primary)] px-2 py-0.5 text-[11px] font-medium text-[var(--bg-surface)]';
                 origBtn.className = 'rounded-sm border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]';
             });
 
@@ -509,7 +508,7 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
         anomaliesBody.replaceChildren();
         if (anomalies.length === 0) {
             const okBox = document.createElement('div');
-            okBox.className = 'rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100';
+            okBox.className = 'rounded-[8px] border border-[#d5e4d3] bg-[#edf3ec] px-4 py-3 text-xs text-[#2b5930] dark:border-[#2d4230] dark:bg-[#1d2a1f] dark:text-[#a7d4ac]';
             okBox.textContent = 'Tidak ada kejanggalan mencolok pada bayangan, tekstur permukaan, maupun batas tepi objek di foto ini.';
             anomaliesBody.append(okBox);
         } else {
@@ -517,10 +516,10 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
             ol.className = 'divide-y divide-[var(--border-hairline)] border-b border-[var(--border-hairline)]';
             anomalies.forEach((item, idx) => {
                 const li = document.createElement('li');
-                li.className = 'flex items-start gap-3 py-3 text-xs leading-relaxed text-[var(--text-primary)]';
+                li.className = 'flex items-start gap-3 py-3 text-xs leading-[1.65] text-[var(--text-primary)]';
 
                 const num = document.createElement('span');
-                num.className = 'font-mono text-[11px] font-semibold text-[var(--accent)] tabular-nums';
+                num.className = 'font-mono text-[11px] text-[var(--text-muted)] tabular-nums';
                 num.textContent = String(idx + 1).padStart(2, '0');
 
                 const text = document.createElement('span');
