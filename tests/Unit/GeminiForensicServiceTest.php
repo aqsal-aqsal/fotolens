@@ -213,4 +213,69 @@ class GeminiForensicServiceTest extends TestCase
         $this->assertSame('gemini-3.1-flash-lite', $result['model_used']);
         Http::assertSentCount(3);
     }
+
+    public function test_strips_ai_slop_throat_clearing_markdown_bold_and_em_dashes_from_model_output(): void
+    {
+        config([
+            'services.gemini.api_key' => 'valid-key',
+            'services.gemini.model' => 'gemini-3.1-flash-lite',
+            'services.gemini.fallback_models' => '',
+            'services.gemini.max_attempts_per_model' => 1,
+            'services.gemini.retry_delay_ms' => 0,
+        ]);
+
+        $sloppyPayload = [
+            'ai_probability_score' => 88,
+            'edit_probability_score' => 10,
+            'verdict' => 'LIKELY_AI_GENERATED',
+            'rubric_breakdown' => [
+                'lighting_and_shadows' => 'Penting untuk dicatat bahwa **pantulan mata** kiri tidak searah jendela — terlihat mengambang.',
+                'texture_and_noise' => 'Perlu diperhatikan bahwa tekstur pipi terlalu rata – mirip lilin.',
+                'anatomy_and_geometry' => 'Jari kelingking tangan kanan menyatu dengan telapak.',
+                'edge_blending' => 'Secara keseluruhan, batas rambut menyatu halus tanpa helai lepas.',
+            ],
+            'detected_anomalies' => [
+                'Menariknya, **tulisan papan toko** di latar belakang tidak membentuk huruf nyata — melengkung.',
+            ],
+            'confidence_note' => 'Pada akhirnya, foto beresolusi 1024px ini menunjukkan pola difusi pada kulit dan teks.',
+        ];
+
+        Http::fake([
+            '*/models/gemini-3.1-flash-lite:generateContent' => Http::response([
+                'candidates' => [
+                    [
+                        'content' => [
+                            'parts' => [
+                                ['text' => json_encode($sloppyPayload, JSON_THROW_ON_ERROR)],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $service = new GeminiForensicService;
+        $result = $service->analyze(base64_encode('img'), 'image/jpeg', '- Status EXIF: Kosong');
+
+        $this->assertSame(
+            'Pantulan mata kiri tidak searah jendela, terlihat mengambang.',
+            $result['rubric_breakdown']['lighting_and_shadows'],
+        );
+        $this->assertSame(
+            'Tekstur pipi terlalu rata, mirip lilin.',
+            $result['rubric_breakdown']['texture_and_noise'],
+        );
+        $this->assertSame(
+            'Batas rambut menyatu halus tanpa helai lepas.',
+            $result['rubric_breakdown']['edge_blending'],
+        );
+        $this->assertSame(
+            'Tulisan papan toko di latar belakang tidak membentuk huruf nyata, melengkung.',
+            $result['detected_anomalies'][0],
+        );
+        $this->assertSame(
+            'Foto beresolusi 1024px ini menunjukkan pola difusi pada kulit dan teks.',
+            $result['confidence_note'],
+        );
+    }
 }

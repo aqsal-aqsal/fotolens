@@ -1,36 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'FotoLens | Upload & Analisis Forensik Foto')
+@section('title', 'FotoLens | Cek Keaslian & Editan Foto')
 
 @section('content')
     <section id="workbench-upload-section" class="no-print grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-        {{-- Left Column: Asymmetric Editorial & Protocol Ledger --}}
+        {{-- Left Column: Direct Plain-Language Brief & Checks --}}
         <div class="enter-rise lg:col-span-5 lg:pt-2">
-            <p class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--accent)]">
-                Meja Inspeksi Citra Digital
+            <p class="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--accent)]">
+                Pemeriksa Keaslian Foto
             </p>
 
-            <h1 class="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] [text-wrap:balance] sm:text-4xl lg:text-[2.65rem]">
-                Verifikasi keaslian foto dan jejak manipulasi digital.
+            <h1 class="mt-3 font-display text-3xl font-bold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)] [text-wrap:balance] sm:text-4xl lg:text-[2.55rem]">
+                Cek apakah foto asli kamera, hasil editan, atau buatan AI.
             </h1>
 
             <p class="mt-4 max-w-[54ch] text-sm leading-relaxed text-[var(--text-secondary)] sm:text-base">
-                Unggah berkas gambar untuk membedah metadata biner EXIF sekaligus menguji empat dimensi integritas optik terhadap rekayasa editan maupun sintesis AI.
+                FotoLens membaca data kamera di file (EXIF dan C2PA), membuat peta kompresi JPEG (ELA), lalu memeriksa arah bayangan, tekstur permukaan, dan tepi potongan objek.
             </p>
 
             <div class="mt-8 border-t border-[var(--border-hairline)]">
                 <dl class="divide-y divide-[var(--border-hairline)] text-xs">
                     <div class="grid grid-cols-12 gap-3 py-3.5">
-                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Header Biner EXIF</dt>
-                        <dd class="col-span-7 text-[var(--text-muted)]">Identifikasi bodi kamera, lensa, parameter eksposur, dan jejak software penyunting.</dd>
+                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Data EXIF &amp; C2PA</dt>
+                        <dd class="col-span-7 text-[var(--text-muted)]">Membaca merek kamera, lensa, ISO, penanda Content Credentials, dan nama aplikasi edit di file.</dd>
                     </div>
                     <div class="grid grid-cols-12 gap-3 py-3.5">
-                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Cahaya &amp; Noise Sensor</dt>
-                        <dd class="col-span-7 text-[var(--text-muted)]">Pemeriksaan arah jatuh bayangan, pantulan spekular, serta distribusi grain optik.</dd>
+                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Peta Kompresi (ELA)</dt>
+                        <dd class="col-span-7 text-[var(--text-muted)]">Membandingkan ulang kompresi JPEG 90% untuk mencari bagian foto yang tingkat kompresinya berbeda sendiri.</dd>
                     </div>
                     <div class="grid grid-cols-12 gap-3 py-3.5">
-                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Geometri &amp; Batas Tepi</dt>
-                        <dd class="col-span-7 text-[var(--text-muted)]">Deteksi anomali proporsi anatomi, artefak difusi, maupun halo bekas masking.</dd>
+                        <dt class="col-span-5 font-medium text-[var(--text-primary)]">Cahaya, Tekstur &amp; Tepi</dt>
+                        <dd class="col-span-7 text-[var(--text-muted)]">Mengecek arah jatuh bayangan, kulit atau benda yang terlalu mulus, bentuk jari, serta bekas potongan rambut.</dd>
                     </div>
                     <div class="grid grid-cols-12 items-center gap-3 py-3.5">
                         <dt class="col-span-5 font-medium text-[var(--text-primary)]">Model Pemeriksa</dt>
@@ -42,16 +42,16 @@
             </div>
         </div>
 
-        {{-- Right Column: Optical Lightbox / Upload Workbench --}}
+        {{-- Right Column: Photo Upload Lightbox --}}
         <div class="enter-rise enter-delay-1 lg:col-span-7">
             @if (! $isApiConfigured)
                 <div class="mb-5 rounded-md border border-amber-600/40 bg-amber-500/10 p-4 text-sm text-amber-950 dark:text-amber-100" role="alert">
                     <div class="flex items-start gap-3">
                         <x-icon name="warning" class="mt-0.5 h-4 w-4 text-amber-700 dark:text-amber-300" />
                         <div>
-                            <p class="font-semibold">GEMINI_API_KEY belum dikonfigurasi</p>
+                            <p class="font-semibold">GEMINI_API_KEY belum diisi</p>
                             <p class="mt-1 text-xs leading-relaxed opacity-90">
-                                Tambahkan nilai <code class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono">GEMINI_API_KEY</code> pada berkas <code class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono">.env</code> sebelum menjalankan analisis.
+                                Isi nilai <code class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono">GEMINI_API_KEY</code> di file <code class="rounded-md bg-amber-500/15 px-1.5 py-0.5 font-mono">.env</code> sebelum memeriksa foto.
                             </p>
                         </div>
                     </div>
@@ -63,7 +63,7 @@
                     <div class="flex items-start gap-3">
                         <x-icon name="warning-circle" class="mt-0.5 h-4 w-4 text-rose-700 dark:text-rose-300" />
                         <div class="space-y-1">
-                            <p class="font-semibold">Analisis tidak dapat dilanjutkan</p>
+                            <p class="font-semibold">Pemeriksaan gagal dijalankan</p>
                             @if (session('analysis_error'))
                                 <p class="text-xs leading-relaxed opacity-90">{{ session('analysis_error') }}</p>
                             @endif
@@ -77,9 +77,9 @@
 
             <div id="client-error-banner" class="mb-5 hidden rounded-md border border-rose-600/40 bg-rose-600/10 p-4 text-sm text-rose-950 dark:text-rose-100" role="alert">
                 <div class="flex items-start gap-3">
-                    <i class="ph ph-warning-circle text-lg text-rose-700 dark:text-rose-300" aria-hidden="true"></i>
+                    <x-icon name="warning-circle" class="mt-0.5 h-4 w-4 text-rose-700 dark:text-rose-300" />
                     <div>
-                        <p class="font-semibold">Berkas tidak memenuhi syarat</p>
+                        <p class="font-semibold">File foto tidak bisa dipakai</p>
                         <p id="client-error-text" class="mt-0.5 text-xs opacity-90"></p>
                     </div>
                 </div>
@@ -97,15 +97,15 @@
 
                 <div class="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-3">
                     <span class="font-mono text-xs font-medium text-[var(--text-secondary)]">
-                        Input Spesimen Citra
+                        Unggah Foto
                     </span>
                     <span class="font-mono text-[11px] text-[var(--text-muted)] tabular-nums">
-                        JPG / PNG / WEBP &middot; Maks 10 MB
+                        JPG, PNG, WEBP &middot; Maks 10 MB
                     </span>
                 </div>
 
                 <div class="p-5 sm:p-6">
-                    <label for="photo-input" class="sr-only">Pilih berkas foto untuk dianalisis</label>
+                    <label for="photo-input" class="sr-only">Pilih file foto untuk diperiksa</label>
                     <input
                         id="photo-input"
                         name="photo"
@@ -119,7 +119,7 @@
                         id="dropzone-area"
                         tabindex="0"
                         role="button"
-                        aria-label="Area unggah foto. Klik atau seret file JPG, PNG, atau WEBP maksimal 10 MB"
+                        aria-label="Area unggah foto. Klik atau tarik file JPG, PNG, atau WEBP maksimal 10 MB"
                         class="registration-frame group flex min-h-[290px] cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]/70 px-6 py-10 text-center transition duration-200 hover:border-[var(--accent)] hover:bg-[var(--bg-canvas)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                     >
                         <div id="dropzone-empty-state" class="flex max-w-md flex-col items-center">
@@ -127,10 +127,10 @@
                                 <x-icon name="frame-corners" class="h-6 w-6" />
                             </div>
                             <p class="font-display text-base font-semibold tracking-[-0.01em] text-[var(--text-primary)] sm:text-lg">
-                                Letakkan berkas foto di meja periksa, atau <span class="text-[var(--accent)] underline decoration-[var(--accent)]/50 underline-offset-4 group-hover:decoration-[var(--accent)]">telusuri perangkat</span>
+                                Tarik foto ke kotak ini, atau <span class="text-[var(--accent)] underline decoration-[var(--accent)]/50 underline-offset-4 group-hover:decoration-[var(--accent)]">pilih dari perangkat</span>
                             </p>
                             <p class="mt-2 text-xs leading-relaxed text-[var(--text-muted)]">
-                                Gunakan berkas asli kamera atau unduhan langsung tanpa kompresi ulang aplikasi pesan instan agar sinyal sensor tetap utuh.
+                                Pakai file asli sebelum dikirim lewat WhatsApp atau media sosial agar data kamera tidak hilang terkena kompresi ulang.
                             </p>
                         </div>
 
@@ -139,7 +139,7 @@
                                 <img
                                     id="preview-image"
                                     src=""
-                                    alt="Pratinjau foto yang akan dianalisis"
+                                    alt="Pratinjau foto yang dipilih"
                                     class="max-h-72 w-auto rounded-sm object-contain"
                                 >
                             </div>
@@ -162,7 +162,7 @@
                                     class="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition duration-200 hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                                 >
                                     <x-icon name="x" class="h-3.5 w-3.5" />
-                                    <span>Ganti Berkas</span>
+                                    <span>Ganti Foto</span>
                                 </button>
                             </div>
                         </div>
@@ -170,7 +170,7 @@
 
                     <div class="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <p class="text-xs text-[var(--text-muted)]">
-                            Checksum SHA-256 dan parameter EXIF dicatat otomatis sebelum evaluasi visual.
+                            Koordinat GPS pribadi otomatis dihapus dari salinan pratinjau.
                         </p>
 
                         <button
@@ -181,7 +181,7 @@
                         >
                             <x-icon id="submit-idle-icon" name="magnifying-glass" class="h-4 w-4" />
                             <span id="submit-loading-spinner" class="hidden h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true"></span>
-                            <span id="submit-button-label">Jalankan Inspeksi</span>
+                            <span id="submit-button-label">Periksa Foto</span>
                         </button>
                     </div>
 
@@ -191,8 +191,8 @@
                         </div>
                         <div class="mt-3 flex items-start justify-between gap-4 text-xs">
                             <div>
-                                <p class="font-semibold text-[var(--text-primary)]">Membedah struktur citra dan header EXIF...</p>
-                                <p class="mt-0.5 text-[var(--text-muted)]">Mengevaluasi pencahayaan, pola noise sensor, geometri, dan batas penyambungan tepi. Estimasi waktu 5 sampai 20 detik.</p>
+                                <p class="font-semibold text-[var(--text-primary)]">Membaca EXIF, membuat peta ELA, dan memeriksa foto...</p>
+                                <p class="mt-0.5 text-[var(--text-muted)]">Mengecek arah bayangan, tekstur permukaan, geometri objek, dan batas potongan tepi. Biasanya selesai dalam 5 sampai 15 detik.</p>
                             </div>
                             <span class="shrink-0 font-mono text-[11px] text-[var(--accent)]">MEMPROSES</span>
                         </div>
@@ -202,7 +202,7 @@
         </div>
     </section>
 
-    {{-- Inline Single-Screen Forensic Result Dossier (Rendered Instantly via Fetch JSON) --}}
+    {{-- Inline Single-Screen Result Dossier --}}
     <section
         id="inline-result-section"
         class="mt-12 hidden border-t-2 border-[var(--text-primary)] pt-10"
@@ -212,7 +212,7 @@
         <div class="no-print mb-6 flex flex-col gap-3 border-b border-[var(--border-hairline)] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div class="flex flex-wrap items-center gap-2.5 text-xs">
                 <span class="rounded-md bg-[var(--accent)]/12 px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--accent)]">
-                    HASIL INSPEKSI LANGSUNG
+                    HASIL PEMERIKSAAN
                 </span>
                 <span class="font-mono text-[var(--border-strong)]">/</span>
                 <span id="inline-report-code" class="font-mono font-semibold text-[var(--text-primary)] tabular-nums"></span>
@@ -274,7 +274,7 @@
 
                 <div class="grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
                     <div>
-                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Sintesis AI</p>
+                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Indikasi AI</p>
                         <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
                             <span id="inline-ai-score">0</span><span class="text-lg text-[var(--text-muted)]">%</span>
                         </p>
@@ -284,7 +284,7 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Editan Manual</p>
+                        <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Indikasi Editan</p>
                         <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
                             <span id="inline-edit-score">0</span><span class="text-lg text-[var(--text-muted)]">%</span>
                         </p>
@@ -320,18 +320,18 @@
                         </div>
                     </div>
                     <div id="inline-specimen-stage" class="specimen-stage relative flex max-h-[460px] items-center justify-center overflow-hidden p-4" data-backdrop="grid" data-loupe-container>
-                        <img id="inline-result-image" src="" alt="Spesimen hasil analisis" class="max-h-[420px] w-auto rounded-sm object-contain" data-loupe-target>
+                        <img id="inline-result-image" src="" alt="Foto yang diperiksa" class="max-h-[420px] w-auto rounded-sm object-contain" data-loupe-target>
                         <canvas class="pointer-events-none absolute inset-0 hidden h-full w-full" data-loupe-canvas></canvas>
                     </div>
                     <div id="inline-ela-caption" class="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-4 py-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                         <span class="font-mono font-semibold text-[var(--accent)]">ELA 18x (JPEG Q90):</span>
-                        Perbedaan kecerahan tajam pada objek tertentu menandakan ketidakselarasan residu kompresi piksel.
+                        Bagian yang menyala jauh lebih terang di tengah permukaan rata biasanya menandakan tempelan atau editan baru.
                     </div>
                 </div>
 
                 <div>
                     <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2">
-                        <h3 class="font-display text-sm font-bold text-[var(--text-primary)]">Metadata EXIF &amp; Jejak Biner</h3>
+                        <h3 class="font-display text-sm font-bold text-[var(--text-primary)]">Data EXIF &amp; Jejak File</h3>
                         <span id="inline-exif-flag" class="font-mono text-[11px] font-medium text-[var(--text-muted)]"></span>
                     </div>
                     <dl id="inline-exif-list" class="divide-y divide-[var(--border-hairline)] text-xs"></dl>
@@ -341,14 +341,14 @@
             <div class="space-y-8 lg:col-span-7">
                 <div>
                     <div class="border-b border-[var(--border-strong)] pb-2">
-                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Evaluasi Empat Dimensi Rubrik Forensik</h3>
+                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Rincian Empat Pemeriksaan Visual</h3>
                     </div>
                     <div id="inline-rubrics-grid" class="mt-4 grid grid-cols-1 gap-px overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--border-hairline)] sm:grid-cols-2"></div>
                 </div>
 
                 <div>
                     <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2">
-                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Temuan Anomali Spesifik</h3>
+                        <h3 class="font-display text-base font-bold text-[var(--text-primary)]">Kejanggalan yang Ditemukan</h3>
                         <span id="inline-anomaly-count" class="font-mono text-xs text-[var(--text-muted)] tabular-nums"></span>
                     </div>
                     <div id="inline-anomalies-body" class="mt-3"></div>
@@ -356,22 +356,22 @@
 
                 <div class="grid grid-cols-1 gap-5 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-2">
                     <div>
-                        <h4 class="font-display text-xs font-bold text-[var(--text-primary)]">Catatan Kepercayaan</h4>
+                        <h4 class="font-display text-xs font-bold text-[var(--text-primary)]">Catatan Pembacaan</h4>
                         <p id="inline-confidence-note" class="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]"></p>
                     </div>
                     <div class="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         <p class="font-display font-bold text-[var(--text-primary)]">Disclaimer Forensik</p>
-                        <p class="mt-1">Skor merupakan estimasi indikasi probabilistik berbasis sinyal piksel dan metadata, bukan pembuktian hukum mutlak.</p>
+                        <p class="mt-1">Skor dihitung dari pola piksel serta sisa metadata file. Gunakan sebagai petunjuk awal, lalu periksa file RAW asli bila menyangkut bukti resmi.</p>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    {{-- Architectural Classification Reference (Hairline Grid, Zero Floating Cards) --}}
+    {{-- Plain-Language Result Categories --}}
     <section class="no-print enter-rise enter-delay-2 mt-14 border-t border-[var(--border-hairline)] pt-8" aria-labelledby="verdict-scale-heading">
         <h2 id="verdict-scale-heading" class="font-display text-sm font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-            Taksonomi Kesimpulan Pemeriksaan
+            Arti empat kategori hasil
         </h2>
 
         <div class="mt-4 grid grid-cols-1 gap-y-5 border-t border-[var(--border-hairline)] pt-5 sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-4 lg:divide-x lg:divide-[var(--border-hairline)] lg:gap-x-0">
@@ -380,7 +380,7 @@
                     Kemungkinan Asli
                 </p>
                 <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                    Distribusi grain sensor, arah jatuh bayangan, dan struktur metadata selaras tangkapan optik alami.
+                    Arah bayangan, bintik sensor kamera, dan tepi objek tampak wajar seperti foto langsung dari kamera.
                 </p>
             </div>
             <div class="lg:px-6">
@@ -388,7 +388,7 @@
                     Terindikasi Editan
                 </p>
                 <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                    Terdeteksi tanda retouching lokal, penyambungan masking, kloning piksel, atau jejak software editing.
+                    Ada bekas penghalusan lokal, potongan seleksi di tepi objek, tempelan gambar, atau catatan aplikasi edit di EXIF.
                 </p>
             </div>
             <div class="lg:px-6">
@@ -396,7 +396,7 @@
                     Terindikasi AI
                 </p>
                 <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                    Pola artefak generator difusi atau GAN pada tekstur mikro permukaan, geometri perspektif, maupun anatomi.
+                    Permukaan kulit atau benda terlalu mulus, arah pantulan cahaya meleset, atau detail jari dan tulisan latar melengkung.
                 </p>
             </div>
             <div class="lg:pl-6">
@@ -404,29 +404,29 @@
                     Tidak Konklusif
                 </p>
                 <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-muted)]">
-                    Resolusi terlalu rendah atau kompresi ulang berlebihan telah menghapus sinyal forensik primer.
+                    Resolusi foto terlalu kecil atau sudah dikompres berkali-kali sehingga jejak aslinya kabur.
                 </p>
             </div>
         </div>
     </section>
 
-    {{-- Contact-Sheet Filmstrip for Recent Scans --}}
+    {{-- Recent Photos in This Browser --}}
     @if ($recentScans->isNotEmpty())
         <section class="no-print mt-14 border-t border-[var(--border-hairline)] pt-10" aria-labelledby="recent-scans-heading">
             <div class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                 <div>
                     <h2 id="recent-scans-heading" class="font-display text-lg font-bold tracking-[-0.02em] text-[var(--text-primary)]">
-                        Arsip Sesi Browser Anda
+                        Foto terakhir di browser ini
                     </h2>
                     <p class="mt-0.5 text-xs text-[var(--text-muted)]">
-                        Hanya terlihat di perangkat ini dan dibersihkan otomatis setelah {{ config('services.forensic_storage.retention_hours', 72) }} jam
+                        Hanya muncul di perangkat ini dan otomatis terhapus setelah {{ config('services.forensic_storage.retention_hours', 72) }} jam
                     </p>
                 </div>
                 <a
                     href="{{ route('scans.history') }}"
-                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] transition hover:underline underline-offset-4"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent)] underline-offset-4 transition hover:underline"
                 >
-                    <span>Buka Seluruh Riwayat</span>
+                    <span>Lihat Semua Riwayat</span>
                     <x-icon name="arrow-right" class="h-3.5 w-3.5" />
                 </a>
             </div>
@@ -440,7 +440,7 @@
                         <div class="specimen-stage aspect-[16/10] w-full overflow-hidden border-b border-[var(--border-hairline)]" data-backdrop="grid">
                             <img
                                 src="{{ $recent->imageUrl() }}"
-                                alt="Spesimen {{ $recent->original_filename }}"
+                                alt="Foto {{ $recent->original_filename }}"
                                 class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                                 loading="lazy"
                             >

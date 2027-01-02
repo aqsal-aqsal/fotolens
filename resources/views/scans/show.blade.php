@@ -95,7 +95,7 @@
                 class="inline-flex items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
             >
                 <x-icon name="plus" class="h-3.5 w-3.5" />
-                <span>Inspeksi Foto Baru</span>
+                <span>Periksa Foto Baru</span>
             </a>
         </div>
     </div>
@@ -123,7 +123,7 @@
 
             <div class="grid grid-cols-2 gap-4 border-t border-[var(--border-hairline)] pt-5 lg:col-span-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-7">
                 <div>
-                    <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Sintesis AI</p>
+                    <p class="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">Indikasi AI</p>
                     <p class="mt-1 font-mono text-3xl font-semibold tracking-tight text-[var(--text-primary)] tabular-nums sm:text-4xl">
                         {{ $aiScore }}<span class="text-lg text-[var(--text-muted)]">%</span>
                     </p>
@@ -243,7 +243,7 @@
                     <img
                         id="specimen-main-image"
                         src="{{ $scan->imageUrl() }}"
-                        alt="Spesimen foto hasil analisis {{ $scan->original_filename }}"
+                        alt="Foto {{ $scan->original_filename }}"
                         class="max-h-[480px] w-auto rounded-sm object-contain"
                         data-loupe-target
                     >
@@ -252,7 +252,7 @@
 
                 <div id="ela-caption-bar" class="hidden border-t border-[var(--border-hairline)] bg-[var(--bg-canvas)]/80 px-4 py-2.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
                     <span class="font-mono font-semibold text-[var(--accent)]">ELA 18x (JPEG Q90):</span>
-                    Area dengan kontras terang mencolok di tengah bidang homogen menandakan perbedaan tingkat kompresi lokal (indikasi tempelan atau retouching).
+                    Bagian yang menyala jauh lebih terang di tengah permukaan rata biasanya menandakan tempelan atau editan baru.
                 </div>
             </div>
 
@@ -260,7 +260,7 @@
             <section aria-labelledby="exif-heading">
                 <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2.5">
                     <h2 id="exif-heading" class="font-display text-sm font-bold tracking-[-0.01em] text-[var(--text-primary)]">
-                        Metadata Biner EXIF &amp; Jejak Berkas
+                        Data EXIF &amp; Jejak File
                     </h2>
                     <span class="font-mono text-[11px] font-medium {{ ! empty($exif['has_exif']) ? 'text-emerald-700 dark:text-emerald-300' : 'text-[var(--text-muted)]' }}">
                         {{ ! empty($exif['has_exif']) ? 'EXIF TERBACA' : 'TANPA EXIF' }}
@@ -337,7 +337,7 @@
 
                     @if ($scan->file_hash)
                         <div class="py-3">
-                            <dt class="text-[var(--text-muted)]">Checksum SHA-256 Berkas Asli</dt>
+                            <dt class="text-[var(--text-muted)]">Checksum SHA-256 File Asli</dt>
                             <dd class="mt-1.5 break-all rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-2 font-mono text-[11px] text-[var(--text-secondary)]">
                                 {{ $scan->file_hash }}
                             </dd>
@@ -352,7 +352,7 @@
             <section aria-labelledby="rubric-heading">
                 <div class="border-b border-[var(--border-strong)] pb-2.5">
                     <h2 id="rubric-heading" class="font-display text-base font-bold tracking-[-0.015em] text-[var(--text-primary)]">
-                        Evaluasi Empat Dimensi Rubrik Forensik
+                        Rincian Empat Pemeriksaan Visual
                     </h2>
                 </div>
 
@@ -379,10 +379,10 @@
             <section aria-labelledby="anomalies-heading">
                 <div class="flex items-baseline justify-between border-b border-[var(--border-strong)] pb-2.5">
                     <h2 id="anomalies-heading" class="font-display text-base font-bold tracking-[-0.015em] text-[var(--text-primary)]">
-                        Temuan Anomali Spesifik
+                        Kejanggalan yang Ditemukan
                     </h2>
                     <span class="font-mono text-xs font-medium text-[var(--text-muted)] tabular-nums">
-                        {{ count($anomalies) }} temuan tercatat
+                        {{ count($anomalies) }} catatan
                     </span>
                 </div>
 
@@ -400,7 +400,7 @@
                 @else
                     <div class="mt-4 flex items-center gap-2.5 rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3.5 text-xs text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100">
                         <x-icon name="check-circle" class="h-4 w-4 text-emerald-700 dark:text-emerald-300" />
-                        <span>Tidak ditemukan anomali visual maupun ketidakkonsistenan struktur piksel yang menonjol pada spesimen ini.</span>
+                        <span>Tidak ada kejanggalan mencolok pada bayangan, tekstur permukaan, maupun batas tepi objek di foto ini.</span>
                     </div>
                 @endif
             </section>
@@ -408,7 +408,7 @@
             <section class="grid grid-cols-1 gap-6 border-t border-[var(--border-hairline)] pt-6 sm:grid-cols-2">
                 <div>
                     <h3 class="font-display text-xs font-bold text-[var(--text-primary)]">
-                        Catatan Kepercayaan &amp; Keterbatasan
+                        Catatan Pembacaan
                     </h3>
                     <p class="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                         {{ $scan->confidence_note }}
@@ -418,7 +418,7 @@
                 <div class="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-xs leading-relaxed text-[var(--text-secondary)]">
                     <p class="font-display font-bold text-[var(--text-primary)]">Disclaimer Forensik</p>
                     <p class="mt-1">
-                        Skor persentase dan kesimpulan di laporan ini merupakan <strong>estimasi indikasi probabilistik</strong> dari pembacaan visual model AI serta metadata berkas yang tersisa, bukan bukti forensik hukum yang bersifat mutlak.
+                        Skor dan kesimpulan di laporan ini dihitung dari pola piksel serta sisa metadata file. Gunakan sebagai petunjuk awal, lalu periksa file RAW asli kamera bila menyangkut pembuktian resmi.
                     </p>
                 </div>
             </section>

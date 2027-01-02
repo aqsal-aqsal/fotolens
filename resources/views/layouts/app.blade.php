@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <meta name="description" content="Inspeksi forensik citra digital berbasis ekstraksi header biner EXIF dan evaluasi integritas piksel.">
-    <title>@yield('title', 'FotoLens | Inspeksi Forensik & Metadata Citra')</title>
+    <meta name="description" content="Cek apakah foto asli kamera, hasil editan, atau buatan AI lewat data EXIF, peta kompresi ELA, dan pemeriksaan visual.">
+    <title>@yield('title', 'FotoLens | Cek Keaslian & Editan Foto')</title>
 
     <script nonce="{{ Vite::cspNonce() }}">
         (function () {
@@ -97,11 +97,11 @@
     <footer class="border-t border-[var(--border-hairline)] bg-[var(--bg-surface)]">
         <div class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 text-xs text-[var(--text-muted)] sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
             <p>
-                <span class="font-display font-semibold text-[var(--text-primary)]">FotoLens</span>.
-                Inspeksi forensik citra digital berbasis pembacaan header EXIF dan evaluasi struktur piksel.
+                <span class="font-display font-semibold text-[var(--text-primary)]">FotoLens</span>
+                membaca data EXIF kamera, peta kompresi JPEG (ELA), dan detail visual pada foto.
             </p>
             <p>
-                Seluruh skor merupakan estimasi probabilistik teknis, bukan pembuktian hukum mutlak.
+                Skor menunjukkan perkiraan teknis awal; cocokkan dengan file RAW asli bila foto dipakai sebagai bukti resmi.
             </p>
         </div>
     </footer>

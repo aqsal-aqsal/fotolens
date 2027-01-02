@@ -501,7 +501,7 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
     const anomalies = Array.isArray(scan.detected_anomalies) ? scan.detected_anomalies : [];
     const countEl = document.getElementById('inline-anomaly-count');
     if (countEl) {
-        countEl.textContent = `${anomalies.length} temuan tercatat`;
+        countEl.textContent = `${anomalies.length} catatan`;
     }
 
     const anomaliesBody = document.getElementById('inline-anomalies-body');
@@ -510,7 +510,7 @@ function renderInlineReport(scan, redirectUrl, fromCache = false) {
         if (anomalies.length === 0) {
             const okBox = document.createElement('div');
             okBox.className = 'rounded-md border border-emerald-700/30 bg-emerald-600/10 px-4 py-3 text-xs text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/15 dark:text-emerald-100';
-            okBox.textContent = 'Tidak ditemukan anomali visual maupun ketidakkonsistenan struktur piksel yang menonjol.';
+            okBox.textContent = 'Tidak ada kejanggalan mencolok pada bayangan, tekstur permukaan, maupun batas tepi objek di foto ini.';
             anomaliesBody.append(okBox);
         } else {
             const ol = document.createElement('ol');
@@ -586,7 +586,7 @@ document.addEventListener('DOMContentLoaded', () => {
         submitIdleIcon?.classList.toggle('hidden', submitting);
         submitSpinner?.classList.toggle('hidden', !submitting);
         if (submitLabel) {
-            submitLabel.textContent = submitting ? 'Memeriksa Citra...' : 'Jalankan Inspeksi';
+            submitLabel.textContent = submitting ? 'Memeriksa Foto...' : 'Periksa Foto';
         }
         loadingPanel?.classList.toggle('hidden', !submitting);
     }

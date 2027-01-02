@@ -45,10 +45,10 @@ enum ScanVerdict: string
     public function summary(): string
     {
         return match ($this) {
-            self::LikelyAuthentic => 'Struktur pencahayaan, pola noise sensor, dan konsistensi tepi selaras dengan karakteristik tangkapan kamera alami.',
-            self::LikelyEdited => 'Ditemukan sinyal manipulasi pascaproduksi, retouching selektif, compositing, atau jejak perangkat lunak penyuntingan.',
-            self::LikelyAiGenerated => 'Terdeteksi pola artefak sintesis generatif pada tekstur mikro, geometri, pencahayaan, atau struktur anatomi objek.',
-            self::Inconclusive => 'Sinyal visual maupun metadata tidak cukup kuat untuk membedakan keaslian, kompresi berat, atau rekayasa citra.',
+            self::LikelyAuthentic => 'Arah bayangan, bintik sensor kamera, dan batas tepi objek terlihat wajar seperti foto langsung dari kamera.',
+            self::LikelyEdited => 'Ada tanda bekas editan seperti penghalusan lokal, potongan seleksi di tepi objek, tempelan gambar, atau catatan aplikasi edit di EXIF.',
+            self::LikelyAiGenerated => 'Foto ini menunjukkan ciri gambar buatan AI pada tekstur permukaan, arah pantulan cahaya, garis perspektif, atau detail jari dan teks latar.',
+            self::Inconclusive => 'Resolusi foto terlalu kecil atau kompresinya sudah pecah, sehingga jejak asli kamera dan bekas editan sulit dibedakan.',
         };
     }
 

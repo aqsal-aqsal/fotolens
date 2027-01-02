@@ -7,13 +7,13 @@
         <div>
             <div class="mb-2 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-secondary)]">
                 <x-icon name="lock" class="h-3.5 w-3.5 text-[var(--accent)]" />
-                <span>Arsip Privat Sesi Browser &middot; Retensi {{ $retentionHours ?? 72 }} Jam</span>
+                <span>Tersimpan di browser ini &middot; Otomatis bersih {{ $retentionHours ?? 72 }} jam</span>
             </div>
             <h1 class="font-display text-2xl font-bold tracking-[-0.025em] text-[var(--text-primary)] sm:text-3xl">
-                Arsip Pemeriksaan Citra
+                Riwayat Foto Anda
             </h1>
             <p class="mt-1.5 max-w-[60ch] text-sm text-[var(--text-secondary)]">
-                Daftar laporan forensik yang dipindai dari sesi browser ini. Pengunjung perangkat lain tidak dapat melihat daftar ini kecuali Anda membagikan tautan laporan ULID secara langsung.
+                Daftar foto yang pernah Anda periksa dari browser ini. Pengunjung di perangkat lain tidak bisa melihat daftar ini, kecuali Anda membagikan tautan laporannya.
             </p>
         </div>
 
@@ -22,7 +22,7 @@
             class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md bg-[var(--accent)] px-4 py-2.5 text-xs font-semibold text-white transition duration-200 hover:bg-[var(--accent-hover)] active:scale-[0.985]"
         >
             <x-icon name="plus" class="h-3.5 w-3.5" />
-            <span>Inspeksi Foto Baru</span>
+            <span>Periksa Foto Baru</span>
         </a>
     </div>
 
@@ -56,12 +56,12 @@
             <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] text-[var(--text-muted)]">
                 <x-icon name="images" class="h-5 w-5" />
             </div>
-            <h2 class="font-display text-base font-bold text-[var(--text-primary)]">Belum ada catatan spesimen</h2>
+            <h2 class="font-display text-base font-bold text-[var(--text-primary)]">Belum ada foto yang diperiksa</h2>
             <p class="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[var(--text-muted)]">
                 @if ($activeVerdict !== null)
-                    Tidak ditemukan riwayat pemeriksaan dengan klasifikasi <strong>{{ $activeVerdict->label() }}</strong>.
+                    Tidak ada foto dengan hasil <strong>{{ $activeVerdict->label() }}</strong> di riwayat browser ini.
                 @else
-                    Arsip pemeriksaan masih kosong. Unggah foto pertama Anda di meja inspeksi untuk menghasilkan laporan forensik.
+                    Unggah foto pertama Anda untuk melihat data EXIF, peta kompresi ELA, dan hasil pemeriksaan visualnya.
                 @endif
             </p>
             <div class="mt-5 flex items-center justify-center gap-3">
@@ -77,7 +77,7 @@
                     href="{{ route('scans.create') }}"
                     class="rounded-md bg-[var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-hover)]"
                 >
-                    Mulai Inspeksi
+                    Periksa Foto
                 </a>
             </div>
         </div>
@@ -89,7 +89,7 @@
                     <div class="specimen-stage h-14 w-20 shrink-0 overflow-hidden rounded-md border border-[var(--border-hairline)]" data-backdrop="grid">
                         <img
                             src="{{ $scan->imageUrl() }}"
-                            alt="Spesimen {{ $scan->original_filename }}"
+                            alt="Foto {{ $scan->original_filename }}"
                             class="h-full w-full object-cover"
                             loading="lazy"
                         >
@@ -119,11 +119,11 @@
             <table class="min-w-full divide-y divide-[var(--border-hairline)] text-left text-sm">
                 <thead class="bg-[var(--bg-canvas)]/70 font-mono text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                     <tr>
-                        <th scope="col" class="px-5 py-3">Spesimen</th>
-                        <th scope="col" class="px-4 py-3">Waktu Uji</th>
-                        <th scope="col" class="px-4 py-3">Sintesis AI</th>
-                        <th scope="col" class="px-4 py-3">Editan Manual</th>
-                        <th scope="col" class="px-4 py-3">Klasifikasi</th>
+                        <th scope="col" class="px-5 py-3">Foto</th>
+                        <th scope="col" class="px-4 py-3">Waktu</th>
+                        <th scope="col" class="px-4 py-3">Indikasi AI</th>
+                        <th scope="col" class="px-4 py-3">Indikasi Editan</th>
+                        <th scope="col" class="px-4 py-3">Hasil</th>
                         <th scope="col" class="px-5 py-3 text-right">Laporan</th>
                     </tr>
                 </thead>
@@ -135,7 +135,7 @@
                                     <a href="{{ route('scans.show', $scan) }}" class="specimen-stage h-12 w-16 shrink-0 overflow-hidden rounded-md border border-[var(--border-hairline)]" data-backdrop="grid">
                                         <img
                                             src="{{ $scan->imageUrl() }}"
-                                            alt="Spesimen {{ $scan->original_filename }}"
+                                            alt="Foto {{ $scan->original_filename }}"
                                             class="h-full w-full object-cover"
                                             loading="lazy"
                                         >

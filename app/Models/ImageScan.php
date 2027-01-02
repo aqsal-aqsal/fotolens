@@ -138,19 +138,19 @@ class ImageScan extends Model
         return [
             'lighting_and_shadows' => [
                 'title' => 'Pencahayaan & Bayangan',
-                'subtitle' => 'Konsistensi arah sumber cahaya, spekularitas, dan jatuhnya bayangan',
+                'subtitle' => 'Arah datang cahaya, jatuhnya bayangan, dan pantulan pada mata atau kaca',
             ],
             'texture_and_noise' => [
                 'title' => 'Tekstur & Pola Noise',
-                'subtitle' => 'Karakteristik grain sensor optik dibanding penghalusan atau artefak difusi',
+                'subtitle' => 'Bintik alami sensor kamera dibanding kulit yang terlalu mulus atau pola difusi AI',
             ],
             'anatomy_and_geometry' => [
                 'title' => 'Anatomi & Geometri',
-                'subtitle' => 'Akurasi proporsi objek, perspektif garis lurus, simetri, serta keterbacaan teks',
+                'subtitle' => 'Bentuk tangan dan wajah, garis lurus bangunan, serta tulisan di latar belakang',
             ],
             'edge_blending' => [
                 'title' => 'Penyambungan Tepi (Edge Blending)',
-                'subtitle' => 'Transisi batas objek, jejak masking/halo compositing, dan kedalaman fokus',
+                'subtitle' => 'Batas rambut dan bahu, bekas potongan seleksi (halo), serta area blur latar',
             ],
         ];
     }
